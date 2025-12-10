@@ -1,4 +1,3 @@
-// Register.js
 import React, { useState } from "react";
 import axios from "axios";
 import { useNavigate, Link } from "react-router-dom";
@@ -6,7 +5,7 @@ import { toast } from "react-toastify";
 
 const API_URL = process.env.REACT_APP_API_URL;
 
-// FIXED department list
+// FIXED department list (from your meet screenshot)
 const DEPARTMENTS = [
   "HR",
   "Finance",
@@ -21,13 +20,10 @@ export default function Register() {
     name: "",
     email: "",
     password: "",
-    confirmPassword: "",
     department: "",
     role: "employee",
   });
 
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
@@ -68,17 +64,13 @@ export default function Register() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    // Basic front-end validations
-    if (!form.name.trim()) {
-      setError("Name is required");
-      return;
-    }
-
+    // Email validation
     if (!emailRegex.test(form.email)) {
       setError("Invalid email format");
       return;
     }
 
+    // Password validation
     if (!strongPass.test(form.password)) {
       setError(
         "Password must include uppercase, number, special char (@$!%*?&.#), min 8 chars"
@@ -86,16 +78,13 @@ export default function Register() {
       return;
     }
 
-    if (form.password !== form.confirmPassword) {
-      setError("Password and Confirm Password do not match");
-      return;
-    }
-
+    // Department required
     if (!form.department) {
       setError("Please select a department");
       return;
     }
 
+    // SAFETY: If admin selected but department isn't HR
     if (form.role === "admin" && form.department !== "HR") {
       setError("Admins must be from HR department");
       return;
@@ -105,227 +94,105 @@ export default function Register() {
     setError("");
 
     try {
-      await axios.post(`${API_URL}/auth/register`, {
-        name: form.name,
-        email: form.email,
-        password: form.password,
-        department: form.department,
-        role: form.role,
-      });
-
+      await axios.post(`${API_URL}/auth/register`, form);
       toast.success("Registration successful!");
       navigate("/login");
     } catch (err) {
       const msg = err.response?.data?.detail || "Registration failed.";
       setError(msg);
       toast.error(msg);
-    } finally {
-      setLoading(false);
     }
+
+    setLoading(false);
   };
 
-  const passwordHint =
-    "At least 8 characters, 1 uppercase, 1 number and 1 special character (@$!%*?&.#).";
-
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-indigo-50 to-slate-100 px-4">
-      <div className="w-full max-w-5xl grid md:grid-cols-2 gap-10 items-center">
-        {/* Left Info Panel */}
-        <div className="hidden md:flex flex-col gap-4">
-          <h1 className="text-3xl font-extrabold text-slate-900">
-            Join <span className="text-blue-600">BragBoard</span>
-          </h1>
-          <p className="text-slate-600">
-            Create your account and start sharing shoutouts, celebrating wins,
-            and appreciating your teammates.
-          </p>
-          <ul className="space-y-2 text-sm text-slate-700">
-            <li>✔ Secure authentication</li>
-            <li>✔ Role-based access (Admin / Employee)</li>
-            <li>✔ Department-wise shoutouts</li>
-          </ul>
-        </div>
+    <div className="flex flex-col items-center justify-center min-h-screen bg-gray-50">
+      <form
+        onSubmit={handleSubmit}
+        className="bg-white shadow-lg p-6 rounded-2xl w-full max-w-md"
+      >
+        <h2 className="text-2xl font-bold mb-4 text-center text-blue-600">
+          Create Your Account
+        </h2>
 
-        {/* Right Form Panel */}
-        <form
-          onSubmit={handleSubmit}
-          className="bg-white shadow-xl rounded-2xl px-6 py-7 md:px-8 md:py-8 w-full border border-slate-100"
+        {error && <p className="text-red-500 mb-3">{error}</p>}
+
+        <input
+          type="text"
+          name="name"
+          placeholder="Full Name"
+          className="w-full border p-2 rounded mb-3"
+          onChange={handleChange}
+          required
+        />
+
+        <input
+          type="email"
+          name="email"
+          placeholder="Email"
+          className="w-full border p-2 rounded mb-3"
+          onChange={handleChange}
+          required
+        />
+
+        <input
+          type="password"
+          name="password"
+          placeholder="Password"
+          className="w-full border p-2 rounded mb-3"
+          onChange={handleChange}
+          required
+        />
+
+        {/* ---------- DEPARTMENT DROPDOWN ---------- */}
+        <select
+          name="department"
+          className={`w-full border p-2 rounded mb-3 ${
+            form.role === "admin" ? "bg-gray-200 cursor-not-allowed" : ""
+          }`}
+          value={form.department}
+          onChange={handleChange}
+          disabled={form.role === "admin"} // Admin always HR
+          title="Select your department"
         >
-          <h2 className="text-2xl font-bold mb-1 text-center text-blue-600">
-            Create Your Account
-          </h2>
-          <p className="text-center text-sm text-slate-500 mb-5">
-            Fill in your details to get started.
-          </p>
+          <option value="">Select Department</option>
+          {DEPARTMENTS.map((dept) => (
+            <option key={dept} value={dept}>
+              {dept}
+            </option>
+          ))}
+        </select>
 
-          {error && (
-            <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-              {error}
-            </div>
-          )}
+        {/* ---------- ROLE DROPDOWN WITH TOOLTIP ---------- */}
+        <select
+          name="role"
+          className="w-full border p-2 rounded mb-4"
+          value={form.role}
+          onChange={handleChange}
+          title="Admin must belong to HR department"
+        >
+          <option value="employee">Employee</option>
+          <option value="admin">Admin</option>
+        </select>
 
-          {/* Name */}
-          <div className="mb-3">
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Full Name
-            </label>
-            <input
-              type="text"
-              name="name"
-              placeholder="Enter your full name"
-              className="w-full border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-lg px-3 py-2.5 text-sm outline-none transition"
-              onChange={handleChange}
-              value={form.name}
-              required
-            />
-          </div>
+        <button
+          type="submit"
+          disabled={loading}
+          className={`w-full bg-blue-600 text-white py-2 rounded ${
+            loading ? "opacity-50 cursor-not-allowed" : "hover:bg-blue-700"
+          }`}
+        >
+          {loading ? "Please wait..." : "Register"}
+        </button>
 
-          {/* Email */}
-          <div className="mb-3">
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Work Email
-            </label>
-            <input
-              type="email"
-              name="email"
-              placeholder="you@company.com"
-              className="w-full border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-lg px-3 py-2.5 text-sm outline-none transition"
-              onChange={handleChange}
-              value={form.email}
-              required
-            />
-          </div>
-
-          {/* Password */}
-          <div className="mb-2">
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Password
-            </label>
-            <div className="relative">
-              <input
-                type={showPassword ? "text" : "password"}
-                name="password"
-                placeholder="Create a strong password"
-                className="w-full border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-lg px-3 py-2.5 text-sm outline-none transition pr-16"
-                onChange={handleChange}
-                value={form.password}
-                required
-              />
-              <button
-                type="button"
-                className="absolute inset-y-0 right-2 my-1 px-2 text-xs rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600"
-                onClick={() => setShowPassword((prev) => !prev)}
-              >
-                {showPassword ? "Hide" : "Show"}
-              </button>
-            </div>
-            <p className="mt-1 text-[11px] text-slate-500">{passwordHint}</p>
-          </div>
-
-          {/* Confirm Password */}
-          <div className="mb-3">
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Confirm Password
-            </label>
-            <div className="relative">
-              <input
-                type={showConfirmPassword ? "text" : "password"}
-                name="confirmPassword"
-                placeholder="Re-enter password"
-                className="w-full border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-lg px-3 py-2.5 text-sm outline-none transition pr-16"
-                onChange={handleChange}
-                value={form.confirmPassword}
-                required
-              />
-              <button
-                type="button"
-                className="absolute inset-y-0 right-2 my-1 px-2 text-xs rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600"
-                onClick={() => setShowConfirmPassword((prev) => !prev)}
-              >
-                {showConfirmPassword ? "Hide" : "Show"}
-              </button>
-            </div>
-          </div>
-
-          {/* Department & Role */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
-            {/* Department */}
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
-                Department
-              </label>
-              <select
-                name="department"
-                className={`w-full border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-lg px-3 py-2.5 text-sm outline-none transition ${
-                  form.role === "admin"
-                    ? "bg-slate-100 cursor-not-allowed"
-                    : "bg-white"
-                }`}
-                value={form.department}
-                onChange={handleChange}
-                disabled={form.role === "admin"}
-                title="Select your department"
-              >
-                <option value="">Select Department</option>
-                {DEPARTMENTS.map((dept) => (
-                  <option key={dept} value={dept}>
-                    {dept}
-                  </option>
-                ))}
-              </select>
-              {form.role === "admin" && (
-                <p className="mt-1 text-[11px] text-amber-600">
-                  Admins are automatically assigned to HR.
-                </p>
-              )}
-            </div>
-
-            {/* Role */}
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
-                Role
-              </label>
-              <select
-                name="role"
-                className="w-full border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-lg px-3 py-2.5 text-sm outline-none transition bg-white"
-                value={form.role}
-                onChange={handleChange}
-                title="Admin must belong to HR department"
-              >
-                <option value="employee">Employee</option>
-                <option value="admin">Admin</option>
-              </select>
-              <p className="mt-1 text-[11px] text-slate-500">
-                Admins get extra controls to manage shoutouts.
-              </p>
-            </div>
-          </div>
-
-          {/* Submit Button */}
-          <button
-            type="submit"
-            disabled={loading}
-            className={`w-full py-2.5 rounded-lg text-sm font-semibold text-white shadow-sm transition flex items-center justify-center ${
-              loading
-                ? "bg-blue-400 cursor-not-allowed"
-                : "bg-blue-600 hover:bg-blue-700"
-            }`}
-          >
-            {loading ? "Creating your account..." : "Register"}
-          </button>
-
-          {/* Footer */}
-          <p className="text-center mt-4 text-sm text-slate-600">
-            Already have an account?{" "}
-            <Link
-              to="/login"
-              className="text-blue-600 font-semibold hover:underline"
-            >
-              Login
-            </Link>
-          </p>
-        </form>
-      </div>
+        <p className="text-center mt-3 text-gray-600">
+          Already have an account?{" "}
+          <Link to="/login" className="text-blue-600 font-semibold">
+            Login
+          </Link>
+        </p>
+      </form>
     </div>
   );
 }

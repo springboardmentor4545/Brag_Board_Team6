@@ -29,7 +29,7 @@ import "react-toastify/dist/ReactToastify.css";
 
 dayjs.extend(relativeTime);
 
-// ---------- BRAGBOARD LOGO (Unchanged) ----------
+// ---------- BRAGBOARD LOGO ----------
 function BragboardLogo({ size = 40 }) {
   return (
     <div className="flex items-center gap-3">
@@ -39,15 +39,15 @@ function BragboardLogo({ size = 40 }) {
         viewBox="0 0 48 48"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        className="rounded-2xl shadow-sm"
+        className="rounded-full"
       >
         <defs>
           <linearGradient id="grad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#0ea5e9" />
-            <stop offset="100%" stopColor="#6366f1" />
+            <stop offset="0%" stopColor="#06b6d4" />
+            <stop offset="100%" stopColor="#7c3aed" />
           </linearGradient>
         </defs>
-        <rect rx="12" width="48" height="48" fill="url(#grad)" />
+        <rect rx="10" width="48" height="48" fill="url(#grad)" />
         <path
           d="M14 27c2-4 6-6 10-6s8 2 10 6"
           stroke="white"
@@ -57,14 +57,14 @@ function BragboardLogo({ size = 40 }) {
         />
         <circle cx="24" cy="16" r="3.6" fill="white" />
       </svg>
-      <span className="text-2xl font-bold bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 bg-clip-text text-transparent">
+      <span className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-teal-500 bg-clip-text text-transparent">
         BragBoard
       </span>
     </div>
   );
 }
 
-// ---------- AVATAR (Unchanged) ----------
+// ---------- AVATAR ----------
 function Avatar({ name, size = 40 }) {
   const initials = (name || "U")
     .split(" ")
@@ -76,37 +76,38 @@ function Avatar({ name, size = 40 }) {
   return (
     <div
       style={{ width: size, height: size }}
-      className="flex items-center justify-center rounded-full bg-gradient-to-br from-sky-500 via-blue-500 to-indigo-500 text-white font-semibold shadow-sm"
+      className="flex items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-teal-400 text-white font-bold"
     >
       {initials}
     </div>
   );
 }
 
-// ---------- Reaction Popup (Unchanged, includes previous fixes) ----------
+// ---------- Reaction Popup ----------
 function ReactionPopup({ users = [], title = "Reacted", onClose }) {
-  // Use fixed positioning relative to the button that triggered it
   return (
-    <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 w-56 z-50"> 
-      <div className="bg-white/95 border border-slate-200 rounded-xl shadow-xl p-3 backdrop-blur">
-        <div className="text-xs font-semibold text-slate-500 mb-2">{title}</div>
+    <div className="absolute left-0 mt-2 w-56 z-50">
+      <div className="bg-white border rounded-lg shadow-lg p-3">
+        <div className="text-xs font-semibold text-gray-500 mb-2">
+          {title}
+        </div>
 
         {users.length === 0 ? (
-          <div className="text-xs text-slate-400">No reactions yet</div>
+          <div className="text-xs text-gray-500">No reactions yet</div>
         ) : (
           <div className="max-h-48 overflow-y-auto">
             {users.map((u) => (
               <div
                 key={u.id}
-                className="flex items-center gap-3 py-1.5 border-b border-slate-100 last:border-b-0"
+                className="flex items-center gap-3 py-1.5 border-b last:border-b-0"
               >
                 <div className="w-8 h-8 rounded-full overflow-hidden">
                   <Avatar name={u.name} size={32} />
                 </div>
                 <div className="flex-1">
-                  <div className="text-sm text-slate-800">{u.name}</div>
+                  <div className="text-sm text-gray-800">{u.name}</div>
                   {u.department && (
-                    <div className="text-xs text-slate-400">{u.department}</div>
+                    <div className="text-xs text-gray-400">{u.department}</div>
                   )}
                 </div>
               </div>
@@ -116,7 +117,7 @@ function ReactionPopup({ users = [], title = "Reacted", onClose }) {
 
         <button
           onClick={onClose}
-          className="w-full mt-3 text-xs text-center text-sky-600 hover:text-sky-700"
+          className="w-full mt-3 text-xs text-center text-blue-600"
         >
           Close
         </button>
@@ -170,7 +171,6 @@ export default function Dashboard({
 
   // Reaction popup state: { postId, type } or null
   const [showReactionPopup, setShowReactionPopup] = useState(null);
-
 
   // Reset comment box when switching posts
   useEffect(() => {
@@ -236,9 +236,7 @@ export default function Dashboard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
-  // (Other helper functions remain unchanged)
-
-  // =============== LOAD COMMENTS (Unchanged) ===============
+  // =============== LOAD COMMENTS ===============
   const loadComments = async (postId) => {
     try {
       const comments = await getComments(postId, token);
@@ -251,7 +249,7 @@ export default function Dashboard({
     }
   };
 
-  // =============== REPORT SHOUTOUT (Unchanged) ===============
+  // =============== REPORT SHOUTOUT ===============
   const submitReport = async () => {
     if (!reportReason.trim()) return;
 
@@ -268,7 +266,7 @@ export default function Dashboard({
     setReportPostId(null);
   };
 
-  // =============== ⭐ FLAG COMMENT ⭐ (Unchanged) =
+  // =============== ⭐ FLAG COMMENT ⭐ =
   const openFlagComment = (comment) => {
     setFlagCommentId(comment.id);
     setFlagCommentData(comment);
@@ -294,7 +292,7 @@ export default function Dashboard({
     setFlagCommentData(null);
   };
 
-  // =============== REACTIONS (Unchanged, includes previous fix for toggling) ===============
+  // =============== REACTIONS ===============
   const toggleReaction = async (postId, type) => {
     let snapshot = null;
 
@@ -314,9 +312,8 @@ export default function Dashboard({
             (reactions[type] || 0) + (has ? -1 : 1)
           );
 
-          // Update myReactions: remove if present, add if not present
           const newMy = has ? my.filter((t) => t !== type) : [...my, type];
-          
+
           return {
             ...s,
             reactions: { ...reactions, [type]: newCount },
@@ -337,16 +334,14 @@ export default function Dashboard({
     }
   };
 
-  // (Tagging functions remain unchanged)
-
-  // =============== TAG HIGHLIGHTS (Unchanged) ===============
+  // =============== TAG HIGHLIGHTS ===============
   const highlightTags = (text = "") => {
     const regex = /(@[A-Za-z]+(?: [A-Za-z]+)?)/g;
     return text.split(regex).map((part, i) =>
       regex.test(part) ? (
         <span
           key={i}
-          className="text-sky-700 font-semibold bg-sky-50 px-1.5 py-0.5 rounded-md"
+          className="text-blue-600 font-semibold bg-blue-50 px-1.5 py-0.5 rounded-md"
         >
           {part}
         </span>
@@ -356,7 +351,7 @@ export default function Dashboard({
     );
   };
 
-  // =============== ADD COMMENT (Unchanged) ===============
+  // =============== ADD COMMENT ===============
   const handleAddComment = async (postId) => {
     if (!commentText.trim()) return;
 
@@ -421,8 +416,7 @@ export default function Dashboard({
     setShowSuggestions(false);
   };
 
-
-  // =============== NEW SHOUTOUT (Unchanged) ===============
+  // =============== NEW SHOUTOUT ===============
   const postNewShoutout = async () => {
     if (!newMessage.trim()) return;
 
@@ -447,7 +441,7 @@ export default function Dashboard({
     setNewRecipients([]);
   };
 
-  // =============== LEADERBOARD (Unchanged) ===============
+  // =============== LEADERBOARD ===============
   const leaderboard = useMemo(() => {
     const points = {};
 
@@ -466,7 +460,7 @@ export default function Dashboard({
       .slice(0, 5);
   }, [shoutouts]);
 
-  // =============== PROFILE HELPERS (Unchanged) ===============
+  // =============== PROFILE HELPERS ===============
   const openProfile = (profileUserObj) => {
     if (!profileUserObj) return;
     setProfileUser(profileUserObj);
@@ -474,8 +468,10 @@ export default function Dashboard({
 
   const closeProfile = () => setProfileUser(null);
 
-  const openEditProfile = () => {
+  const openEditProfile = (profileUserObj) => {
+    // close the overlay first, then navigate to update profile page
     setProfileUser(null);
+    // optional: pass state or query params if you want to prefill update page
     navigate("/update-profile");
   };
 
@@ -501,41 +497,35 @@ export default function Dashboard({
     const sentCount = sent.length;
     const receivedCount = received.length;
 
-    let r_likeCount = 0;
-    let r_clapCount = 0;
-    let r_starCount = 0;
-    
-    // Calculate total reactions received on posts where this user is a recipient.
-    received.forEach((s) => {
-        r_likeCount += s.reactions?.like || 0;
-        r_clapCount += s.reactions?.clap || 0;
-        r_starCount += s.reactions?.star || 0;
+    let likeCount = 0;
+    let clapCount = 0;
+    let starCount = 0;
+
+    sent.forEach((s) => {
+      likeCount += s.reactions?.like || 0;
+      clapCount += s.reactions?.clap || 0;
+      starCount += s.reactions?.star || 0;
     });
 
-    const finalLikeCount = r_likeCount;
-    const finalClapCount = r_clapCount;
-    const finalStarCount = r_starCount;
-
-    // Reaction Score based on reactions received
-    const reactionScore = finalLikeCount * 1 + finalClapCount * 2 + finalStarCount * 3;
+    const reactionScore = likeCount * 1 + clapCount * 2 + starCount * 3;
 
     return {
       sent,
       received,
       sentCount,
       receivedCount,
-      likeCount: finalLikeCount, 
-      clapCount: finalClapCount, 
-      starCount: finalStarCount, 
+      likeCount,
+      clapCount,
+      starCount,
       reactionScore,
     };
   };
 
   // ============================================
-  //                RENDER UI
+  //                RENDER UI
   // ============================================
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-sky-50 to-indigo-50 text-slate-900 relative">
+    <div className="min-h-screen bg-gray-50 text-gray-900 relative">
       {/* Toast container (top-right) */}
       <ToastContainer
         position="top-right"
@@ -546,17 +536,17 @@ export default function Dashboard({
         pauseOnHover
       />
 
-      <header className="w-full bg-white/80 backdrop-blur border-b border-slate-200 py-3 px-6 flex items-center justify-between sticky top-0 z-20 shadow-sm">
+      <header className="w-full bg-white shadow-sm py-3 px-6 flex items-center justify-between sticky top-0 z-20">
         <BragboardLogo size={38} />
 
         {/* TOP RIGHT PROFILE BUTTON */}
         <div className="flex items-center gap-3">
           <button
             onClick={() => openProfile(user)}
-            className="flex items-center gap-2 px-3 py-1 bg-slate-100 rounded-full hover:bg-slate-200 transition shadow-sm"
+            className="flex items-center gap-2 px-3 py-1 bg-gray-100 rounded-full hover:bg-gray-200 transition"
           >
             <Avatar name={user?.name} size={34} />
-            <span className="text-sm text-slate-800 font-medium hidden sm:block">
+            <span className="text-sm text-gray-700 font-medium hidden sm:block">
               {user?.name}
             </span>
           </button>
@@ -565,43 +555,34 @@ export default function Dashboard({
 
       {/* PROFILE OVERLAY */}
       {profileUser && (
-        <div className="fixed inset-0 z-40 bg-black/40 flex items-center justify-center p-4 overflow-y-auto">
-          {/* 🔥 FIX: Increased vertical padding and rounded corners */}
-          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto relative border border-slate-200"> 
-            
-            {/* Background Banner */}
-            <div className="bg-gradient-to-r from-sky-500 via-blue-500 to-indigo-500 h-28 rounded-t-3xl" />
-
-            {/* Close/Edit Buttons */}
-            <div className="absolute top-4 right-4 flex items-center gap-2">
+        <div className="fixed inset-0 z-40 bg-black bg-opacity-30 flex items-start justify-center pt-16">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl mx-4 max-h-[80vh] overflow-y-auto relative">
+            <div className="absolute top-3 right-3 flex items-center gap-2">
               <button
-                onClick={openEditProfile}
-                className="text-xs px-3 py-1 rounded-full bg-white/90 text-sky-700 hover:bg-white shadow"
+                onClick={() => openEditProfile(profileUser)}
+                className="text-sm px-3 py-1 rounded bg-blue-50 text-blue-700 hover:bg-blue-100"
               >
                 Edit Profile
               </button>
 
               <button
                 onClick={closeProfile}
-                className="text-white hover:text-slate-200 text-lg p-1 rounded-full bg-black/20 hover:bg-black/30 transition"
+                className="text-gray-400 hover:text-gray-600 text-sm"
               >
                 ✕
               </button>
             </div>
 
-            {/* Profile Info */}
-            <div className="p-6 pb-4 flex items-center gap-4 -mt-10">
+            <div className="p-6 pb-4 border-b flex items-center gap-4">
               <Avatar name={profileUser.name} size={72} />
               <div>
-                <h2 className="text-2xl font-bold text-slate-900">
-                  {profileUser.name}
-                </h2>
-                <p className="text-sm text-slate-500">
+                <h2 className="text-2xl font-semibold">{profileUser.name}</h2>
+                <p className="text-sm text-gray-500">
                   {profileUser.department || "General"} •{" "}
                   {profileUser.role || "Employee"}
                 </p>
                 {profileUser.id && (
-                  <p className="text-xs text-slate-400 mt-1">
+                  <p className="text-xs text-gray-400 mt-1">
                     User ID: {profileUser.id}
                   </p>
                 )}
@@ -612,82 +593,59 @@ export default function Dashboard({
               const stats = getProfileStats(profileUser);
 
               return (
-                <div className="px-6 pb-6 pt-2 space-y-6">
-                  
-                  {/* Stats Cards (Improved Padding, Shadow, and Border) */}
+                <div className="p-6 pt-4 space-y-6">
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm transition hover:shadow-md">
-                      <div className="text-xs text-slate-500">
-                        Shoutouts Sent
-                      </div>
-                      <div className="text-2xl font-bold text-sky-600">
-                        {stats.sentCount}
-                      </div>
+                    <div className="bg-gray-50 rounded-xl p-4">
+                      <div className="text-xs text-gray-500">Shoutouts Sent</div>
+                      <div className="text-2xl font-semibold">{stats.sentCount}</div>
                     </div>
 
-                    <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm transition hover:shadow-md">
-                      <div className="text-xs text-slate-500">
+                    <div className="bg-gray-50 rounded-xl p-4">
+                      <div className="text-xs text-gray-500">
                         Shoutouts Received
                       </div>
-                      <div className="text-2xl font-bold text-indigo-600">
+                      <div className="text-2xl font-semibold">
                         {stats.receivedCount}
                       </div>
                     </div>
 
-                    <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm transition hover:shadow-md">
-                      <div className="text-xs text-slate-500 mb-1">
+                    <div className="bg-gray-50 rounded-xl p-4">
+                      <div className="text-xs text-gray-500 mb-1">
                         Reactions (Like / Clap / Star)
                       </div>
-                      {/* Using font-mono for numbers for better alignment */}
-                      <div className="flex flex-wrap gap-x-2 text-lg font-mono text-slate-900">
-                        <span className="text-rose-600">{stats.likeCount}</span> / 
-                        <span className="text-amber-600">{stats.clapCount}</span> / 
-                        <span className="text-indigo-600">{stats.starCount}</span>
+                      <div className="text-sm font-semibold">
+                        {stats.likeCount} / {stats.clapCount} / {stats.starCount}
                       </div>
                     </div>
 
-                    <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm transition hover:shadow-md">
-                      <div className="text-xs text-slate-500">
-                        Reaction Score
-                      </div>
-                      <div className="text-2xl font-bold text-green-600">
+                    <div className="bg-gray-50 rounded-xl p-4">
+                      <div className="text-xs text-gray-500">Reaction Score</div>
+                      <div className="text-2xl font-semibold">
                         {stats.reactionScore}
                       </div>
                     </div>
                   </div>
 
-                  {/* Activity Sections (Added subtle background and padding) */}
                   <div className="grid md:grid-cols-2 gap-4">
-                    
-                    {/* Shoutouts Sent */}
-                    <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 shadow-inner">
-                      <h3 className="text-base font-semibold mb-3 text-slate-800 border-b border-slate-200 pb-2">
-                        Shoutouts Sent (Recent)
-                      </h3>
+                    <div className="bg-white border rounded-xl p-4">
+                      <h3 className="text-sm font-semibold mb-3">Shoutouts Sent</h3>
                       {stats.sent.length === 0 ? (
-                        <p className="text-sm text-slate-400 py-4 text-center">
+                        <p className="text-xs text-gray-500">
                           No shoutouts sent yet.
                         </p>
                       ) : (
-                        <ul className="space-y-3 max-h-64 overflow-y-auto text-xs pr-2">
-                          {stats.sent.slice(0, 5).map((s) => ( 
-                            <li
-                              key={s.id}
-                              className="border border-slate-100 rounded-lg p-3 bg-white shadow-sm"
-                            >
-                              <div className="text-slate-800 font-medium">
-                                {s.message}
-                              </div>
-                              <div className="text-slate-500 mt-1">
+                        <ul className="space-y-2 max-h-64 overflow-y-auto text-xs">
+                          {stats.sent.map((s) => (
+                            <li key={s.id} className="border rounded-lg p-2">
+                              <div className="text-gray-800">{s.message}</div>
+                              <div className="text-gray-500 mt-1">
                                 To:{" "}
                                 {(s.recipients || [])
                                   .map((r) => r.name)
                                   .join(", ") || "—"}
                               </div>
-                              <div className="text-[10px] text-slate-400 mt-1">
-                                {dayjs(s.created_at).format(
-                                  "MMM D, YYYY • h:mm A"
-                                )}
+                              <div className="text-[10px] text-gray-400 mt-1">
+                                {dayjs(s.created_at).format("MMM D, YYYY • h:mm A")}
                               </div>
                             </li>
                           ))}
@@ -695,32 +653,24 @@ export default function Dashboard({
                       )}
                     </div>
 
-                    {/* Shoutouts Received */}
-                    <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 shadow-inner">
-                      <h3 className="text-base font-semibold mb-3 text-slate-800 border-b border-slate-200 pb-2">
-                        Shoutouts Received (Recent)
+                    <div className="bg-white border rounded-xl p-4">
+                      <h3 className="text-sm font-semibold mb-3">
+                        Shoutouts Received
                       </h3>
                       {stats.received.length === 0 ? (
-                        <p className="text-sm text-slate-400 py-4 text-center">
+                        <p className="text-xs text-gray-500">
                           No shoutouts received yet.
                         </p>
                       ) : (
-                        <ul className="space-y-3 max-h-64 overflow-y-auto text-xs pr-2">
-                          {stats.received.slice(0, 5).map((s) => ( 
-                            <li
-                              key={s.id}
-                              className="border border-slate-100 rounded-lg p-3 bg-white shadow-sm"
-                            >
-                              <div className="text-slate-800 font-medium">
-                                {s.message}
-                              </div>
-                              <div className="text-slate-500 mt-1">
+                        <ul className="space-y-2 max-h-64 overflow-y-auto text-xs">
+                          {stats.received.map((s) => (
+                            <li key={s.id} className="border rounded-lg p-2">
+                              <div className="text-gray-800">{s.message}</div>
+                              <div className="text-gray-500 mt-1">
                                 From: {s.sender?.name || "Unknown"}
                               </div>
-                              <div className="text-[10px] text-slate-400 mt-1">
-                                {dayjs(s.created_at).format(
-                                  "MMM D, YYYY • h:mm A"
-                                )}
+                              <div className="text-[10px] text-gray-400 mt-1">
+                                {dayjs(s.created_at).format("MMM D, YYYY • h:mm A")}
                               </div>
                             </li>
                           ))}
@@ -736,25 +686,25 @@ export default function Dashboard({
       )}
 
       <div className="p-4 lg:p-8 max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* LEFT SIDEBAR (Unchanged) */}
+        {/* LEFT SIDEBAR */}
         <aside className="lg:col-span-3 hidden lg:block">
-          <div className="bg-white/90 rounded-2xl shadow-md border border-slate-200 p-4 sticky top-24 space-y-4 backdrop-blur">
+          <div className="bg-white rounded-xl shadow p-4 sticky top-24 space-y-4">
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => openProfile(user)}
-                className="rounded-full focus:outline-none focus:ring-2 focus:ring-sky-400"
+                className="rounded-full focus:outline-none focus:ring-2 focus:ring-blue-400"
               >
                 <Avatar name={user?.name} size={56} />
               </button>
               <div>
                 <div
-                  className="font-semibold cursor-pointer hover:underline text-slate-900"
+                  className="font-semibold cursor-pointer hover:underline"
                   onClick={() => openProfile(user)}
                 >
                   {user?.name}
                 </div>
-                <div className="text-xs text-slate-500">
+                <div className="text-xs text-gray-500">
                   {user?.department} • {user?.role}
                 </div>
               </div>
@@ -762,31 +712,31 @@ export default function Dashboard({
 
             <button
               onClick={() => setShowNewModal(true)}
-              className="w-full text-sm bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 text-white py-2 rounded-lg shadow hover:shadow-md transition"
+              className="w-full text-sm bg-gradient-to-r from-blue-600 to-teal-500 text-white py-2 rounded-lg"
             >
               Post Shoutout
             </button>
 
             <button
               onClick={onLogout}
-              className="w-full text-sm py-2 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 transition"
+              className="w-full text-sm py-2 bg-red-600 text-white rounded"
             >
               Log out
             </button>
           </div>
         </aside>
 
-        {/* MAIN FEED (Unchanged, includes previous reaction/popup fixes) */}
+        {/* MAIN FEED */}
         <main className="lg:col-span-6">
-          {/* FILTER BAR (Unchanged) */}
-          <div className="bg-white/90 border border-slate-200 rounded-2xl shadow-sm mb-5 flex flex-wrap gap-6 items-end px-4 py-3 backdrop-blur">
+          {/* FILTER BAR */}
+          <div className="bg-white p-4 rounded-xl shadow mb-5 flex flex-wrap gap-6 items-end">
             {/* DEPARTMENT */}
             <div className="flex flex-col">
-              <label className="text-xs text-slate-500 mb-1">Department</label>
+              <label className="text-xs text-gray-500 mb-1">Department</label>
               <select
                 value={filterDept}
                 onChange={(e) => setFilterDept(e.target.value)}
-                className="border border-slate-200 p-2 rounded-lg w-44 text-sm bg-slate-50 focus:ring-1 focus:ring-sky-400 focus:outline-none"
+                className="border p-2 rounded w-44"
               >
                 <option value="all">All</option>
                 {[
@@ -801,11 +751,11 @@ export default function Dashboard({
 
             {/* SENDER */}
             <div className="flex flex-col">
-              <label className="text-xs text-slate-500 mb-1">Sender</label>
+              <label className="text-xs text-gray-500 mb-1">Sender</label>
               <select
                 value={filterSender}
                 onChange={(e) => setFilterSender(e.target.value)}
-                className="border border-slate-200 p-2 rounded-lg w-44 text-sm bg-slate-50 focus:ring-1 focus:ring-sky-400 focus:outline-none"
+                className="border p-2 rounded w-44"
               >
                 <option value="all">All</option>
                 {[
@@ -822,11 +772,11 @@ export default function Dashboard({
 
             {/* DATE */}
             <div className="flex flex-col">
-              <label className="text-xs text-slate-500 mb-1">Date</label>
+              <label className="text-xs text-gray-500 mb-1">Date</label>
               <select
                 value={filterDate}
                 onChange={(e) => setFilterDate(e.target.value)}
-                className="border border-slate-200 p-2 rounded-lg w-44 text-sm bg-slate-50 focus:ring-1 focus:ring-sky-400 focus:outline-none"
+                className="border p-2 rounded w-44"
               >
                 <option value="all">All Time</option>
                 <option value="today">Today</option>
@@ -836,12 +786,10 @@ export default function Dashboard({
             </div>
           </div>
 
-          {/* FEED TITLE (Unchanged) */}
+          {/* FEED TITLE */}
           <div className="flex items-center justify-between mb-4 mt-2">
-            <h2 className="text-xl font-semibold text-slate-900">
-              Recognition Feed
-            </h2>
-            <span className="text-sm text-slate-500">
+            <h2 className="text-xl font-semibold">Recognition Feed</h2>
+            <span className="text-sm text-gray-500">
               {loading ? "Loading..." : `${shoutouts.length} posts`}
             </span>
           </div>
@@ -878,36 +826,34 @@ export default function Dashboard({
               .map((post) => (
                 <article
                   key={post.id}
-                  className="bg-white/95 rounded-3xl p-4 shadow-md hover:shadow-lg transition border border-slate-200 backdrop-blur"
+                  className="bg-white rounded-2xl p-4 shadow hover:shadow-md transition"
                 >
                   <div className="flex gap-3">
                     <button
                       type="button"
                       onClick={() => openProfile(post.sender)}
-                      className="rounded-full focus:outline-none focus:ring-2 focus:ring-sky-400"
+                      className="rounded-full focus:outline-none focus:ring-2 focus:ring-blue-400"
                     >
                       <Avatar name={post.sender?.name} size={48} />
                     </button>
 
                     <div className="flex-1">
                       <div
-                        className="font-semibold cursor-pointer hover:underline text-slate-900"
+                        className="font-semibold cursor-pointer hover:underline"
                         onClick={() => openProfile(post.sender)}
                       >
                         {post.sender?.name}
                       </div>
-                      <div className="text-xs text-slate-500">
+                      <div className="text-xs text-gray-500">
                         {post.sender?.department} •{" "}
                         {dayjs(post.created_at).format("MMM D, h:mm A")}
                       </div>
 
-                      <p className="mt-3 text-slate-800 leading-relaxed">
-                        {post.message}
-                      </p>
+                      <p className="mt-3 text-gray-800">{post.message}</p>
 
-                      <div className="mt-3 text-sm text-slate-600">
+                      <div className="mt-3 text-sm text-gray-600">
                         To:{" "}
-                        <strong className="text-slate-900">
+                        <strong className="text-gray-800">
                           {(post.recipients || []).length === 0
                             ? "All"
                             : (post.recipients || []).map((r, idx) => (
@@ -928,23 +874,19 @@ export default function Dashboard({
                       </div>
 
                       {/* REACTIONS + REPORT */}
-                      <div className="mt-3 flex items-center gap-5 text-sm text-slate-600">
-                        
-                        {/* LIKE BUTTON */}
+                      <div className="mt-3 flex items-center gap-5 text-sm text-gray-600">
+                        {/* LIKE */}
                         <div className="relative">
                           <button
                             onClick={() => toggleReaction(post.id, "like")}
                             onMouseEnter={() =>
-                              setShowReactionPopup({
-                                postId: post.id,
-                                type: "like",
-                              })
+                              setShowReactionPopup({ postId: post.id, type: "like" })
                             }
                             onMouseLeave={() => setShowReactionPopup(null)}
-                            className={`flex items-center gap-2 px-2 py-1 rounded-lg transition ${
+                            className={`flex items-center gap-2 px-2 py-1 rounded hover:bg-pink-100 transition ${
                               post.myReactions?.includes("like")
-                                ? "text-rose-700 bg-rose-50"
-                                : "text-rose-600 hover:bg-rose-50"
+                                ? "text-pink-700 font-semibold"
+                                : "text-pink-600"
                             }`}
                           >
                             <Heart size={18} fill="currentColor" />
@@ -961,21 +903,18 @@ export default function Dashboard({
                             )}
                         </div>
 
-                        {/* CLAP BUTTON */}
+                        {/* CLAP */}
                         <div className="relative">
                           <button
                             onClick={() => toggleReaction(post.id, "clap")}
                             onMouseEnter={() =>
-                              setShowReactionPopup({
-                                postId: post.id,
-                                type: "clap",
-                              })
+                              setShowReactionPopup({ postId: post.id, type: "clap" })
                             }
                             onMouseLeave={() => setShowReactionPopup(null)}
-                            className={`flex items-center gap-2 px-2 py-1 rounded-lg transition ${
+                            className={`flex items-center gap-2 px-2 py-1 rounded hover:bg-yellow-100 transition ${
                               post.myReactions?.includes("clap")
-                                ? "text-amber-700 bg-amber-50"
-                                : "text-amber-600 hover:bg-amber-50"
+                                ? "text-yellow-700 font-semibold"
+                                : "text-yellow-600"
                             }`}
                           >
                             <PartyPopper size={18} />
@@ -992,21 +931,18 @@ export default function Dashboard({
                             )}
                         </div>
 
-                        {/* STAR BUTTON */}
+                        {/* STAR */}
                         <div className="relative">
                           <button
                             onClick={() => toggleReaction(post.id, "star")}
                             onMouseEnter={() =>
-                              setShowReactionPopup({
-                                postId: post.id,
-                                type: "star",
-                              })
+                              setShowReactionPopup({ postId: post.id, type: "star" })
                             }
                             onMouseLeave={() => setShowReactionPopup(null)}
-                            className={`flex items-center gap-2 px-2 py-1 rounded-lg transition ${
+                            className={`flex items-center gap-2 px-2 py-1 rounded hover:bg-indigo-100 transition ${
                               post.myReactions?.includes("star")
-                                ? "text-indigo-800 bg-indigo-50"
-                                : "text-indigo-600 hover:bg-indigo-50"
+                                ? "text-indigo-800 font-semibold"
+                                : "text-indigo-600"
                             }`}
                           >
                             <Sparkles size={18} />
@@ -1030,7 +966,7 @@ export default function Dashboard({
                             setReportPostId(post.id);
                             setReportModal(true);
                           }}
-                          className="flex items-center gap-1 ml-auto text-red-500 hover:text-red-600 transition"
+                          className="flex items-center gap-1 ml-auto text-red-500 hover:text-red-700 transition"
                         >
                           <Flag size={18} />
                           <span className="text-xs">Report</span>
@@ -1039,23 +975,21 @@ export default function Dashboard({
                         {/* OPEN COMMENTS */}
                         <button
                           onClick={() => {
-                            setActivePostId(
-                              post.id === activePostId ? null : post.id
-                            );
+                            setActivePostId(post.id === activePostId ? null : post.id);
                             if (post.id !== activePostId) loadComments(post.id);
                           }}
-                          className="flex items-center gap-2 px-2 py-1 rounded-lg hover:bg-slate-100 text-slate-500"
+                          className="flex items-center gap-2 px-2 py-1 rounded hover:bg-gray-100 text-gray-500"
                         >
                           <MessageCircle size={18} />
                           <span>{(post.comments || []).length}</span>
                         </button>
                       </div>
 
-                      {/* COMMENTS (Unchanged) */}
+                      {/* COMMENTS */}
                       {activePostId === post.id && (
-                        <div className="mt-3 border-t border-slate-100 pt-3 space-y-2">
+                        <div className="mt-3 border-t pt-3 space-y-2">
                           {(post.comments || []).length === 0 ? (
-                            <div className="text-xs text-slate-400">
+                            <div className="text-xs text-gray-500">
                               No comments yet — add one!
                             </div>
                           ) : (
@@ -1064,15 +998,15 @@ export default function Dashboard({
                                 <button
                                   type="button"
                                   onClick={() => openProfile(c.user)}
-                                  className="rounded-full focus:outline-none focus:ring-2 focus:ring-sky-400"
+                                  className="rounded-full focus:outline-none focus:ring-2 focus:ring-blue-400"
                                 >
                                   <Avatar name={c.user?.name} size={32} />
                                 </button>
 
-                                <div className="bg-slate-50 rounded-xl px-3 py-2 w-full border border-slate-100">
+                                <div className="bg-gray-50 rounded-xl px-3 py-2 w-full">
                                   <div className="flex justify-between">
                                     <div
-                                      className="text-sm font-semibold cursor-pointer hover:underline text-slate-800"
+                                      className="text-sm font-semibold cursor-pointer hover:underline"
                                       onClick={() => openProfile(c.user)}
                                     >
                                       {c.user?.name}
@@ -1081,17 +1015,17 @@ export default function Dashboard({
                                     {/* ⭐ FLAG COMMENT BUTTON ⭐ */}
                                     <button
                                       onClick={() => openFlagComment(c)}
-                                      className="text-orange-500 text-xs hover:text-orange-600"
+                                      className="text-orange-500 text-xs hover:text-orange-700"
                                     >
                                       Flag
                                     </button>
                                   </div>
 
-                                  <div className="text-sm text-slate-700">
+                                  <div className="text-sm text-gray-700">
                                     {highlightTags(c.content)}
                                   </div>
 
-                                  <div className="text-xs text-slate-400 mt-1">
+                                  <div className="text-xs text-gray-400 mt-1">
                                     {dayjs(c.created_at).fromNow()}
                                   </div>
                                 </div>
@@ -1110,20 +1044,20 @@ export default function Dashboard({
                                   e.key === "Enter" && handleAddComment(post.id)
                                 }
                                 placeholder="Write a comment... (use @ to tag)"
-                                className="w-full p-2 rounded-full border border-slate-300 bg-white focus:ring-1 focus:ring-sky-400 focus:outline-none text-sm"
+                                className="w-full p-2 rounded-full border border-gray-300 focus:ring-1 focus:ring-blue-400 text-sm"
                               />
 
                               {/* TAG SUGGESTIONS */}
                               {showSuggestions && (
-                                <ul className="absolute z-10 bg-white border border-slate-200 rounded-lg shadow mt-1 w-full max-h-40 overflow-y-auto">
+                                <ul className="absolute z-10 bg-white border rounded shadow mt-1 w-full max-h-40 overflow-y-auto">
                                   {filteredUsers.map((u) => (
                                     <li
                                       key={u.id}
                                       onClick={() => handleTagSelect(u)}
-                                      className="px-3 py-1 hover:bg-sky-50 cursor-pointer text-sm"
+                                      className="px-3 py-1 hover:bg-blue-100 cursor-pointer"
                                     >
                                       {u.name}{" "}
-                                      <span className="text-xs text-slate-500">
+                                      <span className="text-xs text-gray-500">
                                         ({u.department})
                                       </span>
                                     </li>
@@ -1141,55 +1075,46 @@ export default function Dashboard({
           </div>
         </main>
 
-        {/* RIGHT PANEL (Unchanged) */}
+        {/* RIGHT PANEL */}
         <aside className="lg:col-span-3 hidden lg:block sticky top-24 self-start">
           {/* LEADERBOARD */}
-          <div className="bg-white/90 rounded-2xl shadow-md border border-slate-200 p-4 mb-4 backdrop-blur">
-            <div className="text-sm text-slate-700 font-semibold mb-3 flex items-center justify-between">
-              <span>Leaderboard</span>
-              <span className="text-[11px] text-slate-400">Top 5</span>
+          <div className="bg-white rounded-xl shadow p-4 mb-4">
+            <div className="text-sm text-gray-600 font-semibold mb-3">
+              Leaderboard
             </div>
             <ul className="space-y-2">
               {leaderboard.map((l, idx) => (
                 <li
                   key={idx}
-                  className="flex items-center justify-between bg-slate-50 p-2 rounded-xl border border-slate-100"
+                  className="flex items-center justify-between bg-gray-50 p-2 rounded"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-sky-500 to-indigo-500 flex items-center justify-center text-white text-sm font-semibold">
+                    <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-semibold">
                       {idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : idx + 1}
                     </div>
                     <div>
-                      <div className="font-semibold text-sm text-slate-900">
-                        {l.name}
-                      </div>
-                      <div className="text-xs text-slate-500">
-                        Points: {l.pts}
-                      </div>
+                      <div className="font-semibold text-sm">{l.name}</div>
+                      <div className="text-xs text-gray-500">Points: {l.pts}</div>
                     </div>
                   </div>
                 </li>
               ))}
-              {leaderboard.length === 0 && (
-                <li className="text-xs text-slate-400">No data yet.</li>
-              )}
             </ul>
           </div>
         </aside>
       </div>
 
-      {/* MODALS (Unchanged) */}
       {/* ---------------- REPORT MODAL ---------------- */}
       {reportModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-2xl shadow-xl p-6 w-full max-w-md border border-slate-200">
+        <div className="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50">
+          <div className="bg-white rounded-xl shadow-lg p-6 w-full max-w-md">
             <h3 className="text-lg font-semibold mb-3 text-red-600 flex items-center gap-2">
               <Flag size={18} /> Report Shoutout
             </h3>
 
             <textarea
               rows={4}
-              className="w-full border border-slate-300 rounded-lg p-2 text-sm focus:outline-none focus:ring-1 focus:ring-red-400"
+              className="w-full border rounded p-2"
               placeholder="Describe the issue..."
               value={reportReason}
               onChange={(e) => setReportReason(e.target.value)}
@@ -1198,14 +1123,14 @@ export default function Dashboard({
             <div className="flex justify-end gap-3 mt-4">
               <button
                 onClick={() => setReportModal(false)}
-                className="px-4 py-2 bg-slate-100 rounded-full text-sm hover:bg-slate-200"
+                className="px-4 py-2 bg-gray-200 rounded"
               >
                 Cancel
               </button>
 
               <button
                 onClick={submitReport}
-                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-full text-sm shadow-sm"
+                className="px-4 py-2 bg-red-600 text-white rounded"
               >
                 Submit Report
               </button>
@@ -1216,24 +1141,22 @@ export default function Dashboard({
 
       {/* ---------------- FLAG COMMENT MODAL ---------------- */}
       {flagModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-2xl shadow-xl p-6 w-full max-w-md border border-slate-200">
+        <div className="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50">
+          <div className="bg-white rounded-xl shadow-lg p-6 w-full max-w-md">
             <h3 className="text-lg font-semibold mb-3 text-orange-600 flex items-center gap-2">
               <Flag size={18} /> Flag Comment
             </h3>
 
             {flagCommentData && (
-              <div className="mb-3 text-xs bg-slate-50 border border-slate-100 rounded-lg p-2 text-slate-600">
-                <div className="font-semibold text-slate-800">
-                  {flagCommentData.user?.name}
-                </div>
+              <div className="mb-3 text-xs bg-gray-50 border rounded p-2 text-gray-600">
+                <div className="font-semibold">{flagCommentData.user?.name}</div>
                 <div>{flagCommentData.content}</div>
               </div>
             )}
 
             <textarea
               rows={4}
-              className="w-full border border-slate-300 rounded-lg p-2 text-sm focus:outline-none focus:ring-1 focus:ring-orange-400"
+              className="w-full border rounded p-2 text-sm"
               placeholder="Why are you flagging this comment?"
               value={flagReason}
               onChange={(e) => setFlagReason(e.target.value)}
@@ -1242,14 +1165,14 @@ export default function Dashboard({
             <div className="flex justify-end gap-3 mt-4">
               <button
                 onClick={() => setFlagModal(false)}
-                className="px-4 py-2 bg-slate-100 rounded-full text-sm hover:bg-slate-200"
+                className="px-4 py-2 bg-gray-200 rounded text-sm"
               >
                 Cancel
               </button>
 
               <button
                 onClick={submitFlagComment}
-                className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-full text-sm shadow-sm"
+                className="px-4 py-2 bg-orange-600 text-white rounded text-sm"
               >
                 Submit Flag
               </button>
@@ -1260,23 +1183,19 @@ export default function Dashboard({
 
       {/* ---------------- NEW SHOUTOUT MODAL ---------------- */}
       {showNewModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-2xl shadow-xl p-6 w-full max-w-md border border-slate-200">
-            <h3 className="text-lg font-semibold mb-4 text-slate-900">
-              Create a Shoutout
-            </h3>
+        <div className="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50">
+          <div className="bg-white rounded-xl shadow-lg p-6 w-full max-w-md">
+            <h3 className="text-lg font-semibold mb-4">Create a Shoutout</h3>
 
             <textarea
-              className="w-full p-2 border border-slate-300 rounded-lg mb-3 text-sm focus:outline-none focus:ring-1 focus:ring-sky-400"
+              className="w-full p-2 border rounded mb-3"
               rows={4}
               placeholder="Write something positive..."
               value={newMessage}
               onChange={(e) => setNewMessage(e.target.value)}
             />
 
-            <label className="text-sm font-medium text-slate-700">
-              Select Recipients:
-            </label>
+            <label className="text-sm font-medium">Select Recipients:</label>
             <select
               multiple
               value={newRecipients}
@@ -1285,7 +1204,7 @@ export default function Dashboard({
                   Array.from(e.target.selectedOptions, (opt) => opt.value)
                 )
               }
-              className="w-full mt-1 border border-slate-300 rounded-lg p-2 mb-4 text-sm bg-slate-50 focus:outline-none focus:ring-1 focus:ring-sky-400"
+              className="w-full mt-1 border rounded p-2 mb-4"
             >
               {users.map((u) => (
                 <option key={u.id} value={u.id}>
@@ -1297,14 +1216,14 @@ export default function Dashboard({
             <div className="flex justify-end gap-3">
               <button
                 onClick={() => setShowNewModal(false)}
-                className="px-4 py-2 bg-slate-100 rounded-full text-sm hover:bg-slate-200"
+                className="px-4 py-2 bg-gray-200 rounded"
               >
                 Cancel
               </button>
 
               <button
                 onClick={postNewShoutout}
-                className="px-4 py-2 bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 text-white rounded-full text-sm shadow hover:shadow-md"
+                className="px-4 py-2 bg-blue-600 text-white rounded"
               >
                 Post
               </button>

@@ -1,13 +1,15 @@
+
 // src/AdminDashboard.js
 import React, { useState, useEffect, useMemo } from "react";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
 import {
   getAllShoutouts,
-  createShoutout, // admin can also post
+  createShoutout, // <-- admin can post
   addReaction,
   addComment,
   getComments,
+  flagComment, // optional if backend supports
 } from "./services/shoutoutService";
 import {
   getReports,
@@ -21,22 +23,15 @@ import {
   getFlaggedCommentsAdmin,
   deleteCommentAdmin,
 } from "./services/adminService";
-import {
-  Heart,
-  PartyPopper,
-  Sparkles,
-  MessageCircle,
-  Flag,
-} from "lucide-react";
+import { Heart, PartyPopper, Sparkles, MessageCircle, Flag } from "lucide-react";
 
+// Toasts
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
 dayjs.extend(relativeTime);
 
-/* =========================================================
-   SMALL UI PIECES (Logo, Avatar, Stat Cards, etc.)
-   ========================================================= */
+/* ---------- SMALL UI PIECES ---------- */
 
 function BragboardLogo({ size = 40 }) {
   return (
@@ -47,15 +42,15 @@ function BragboardLogo({ size = 40 }) {
         viewBox="0 0 48 48"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        className="rounded-2xl shadow-sm"
+        className="rounded-full"
       >
         <defs>
           <linearGradient id="admin-grad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#0ea5e9" />
-            <stop offset="100%" stopColor="#6366f1" />
+            <stop offset="0%" stopColor="#06b6d4" />
+            <stop offset="100%" stopColor="#7c3aed" />
           </linearGradient>
         </defs>
-        <rect rx="14" width="48" height="48" fill="url(#admin-grad)" />
+        <rect rx="10" width="48" height="48" fill="url(#admin-grad)" />
         <path
           d="M14 27c2-4 6-6 10-6s8 2 10 6"
           stroke="white"
@@ -65,14 +60,9 @@ function BragboardLogo({ size = 40 }) {
         />
         <circle cx="24" cy="16" r="3.6" fill="white" />
       </svg>
-      <div className="flex flex-col">
-        <span className="text-2xl font-bold bg-gradient-to-r from-blue-600 via-teal-500 to-emerald-500 bg-clip-text text-transparent leading-tight">
-          BragBoard Admin
-        </span>
-        <span className="text-xs text-gray-400">
-          Control center for shoutouts & people
-        </span>
-      </div>
+      <span className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-teal-500 bg-clip-text text-transparent select-none">
+        BragBoard Admin
+      </span>
     </div>
   );
 }
@@ -88,112 +78,72 @@ function Avatar({ name, size = 40 }) {
   return (
     <div
       style={{ width: size, height: size }}
-      className="flex items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-teal-500 text-white font-bold shadow-sm"
+      className="flex items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 text-white font-bold"
     >
       {initials}
     </div>
   );
 }
 
-// Reaction popup (hover on reaction count)
+// Reaction Popup (shared)
 function ReactionPopup({ users = [], title = "Reacted", onClose }) {
   return (
-    <div className="absolute left-0 top-full mt-2 w-64 z-50">
-      <div className="bg-white border border-gray-200 rounded-xl shadow-lg p-3">
-        <div className="text-xs font-semibold text-gray-500 mb-2 flex items-center justify-between">
-          <span>{title}</span>
-          <button
-            onClick={onClose}
-            className="text-[10px] text-gray-400 hover:text-gray-600"
-          >
-            ✕
-          </button>
-        </div>
+    <div className="absolute left-0 top-full mt-2 w-56 z-50">
+      <div className="bg-white border rounded-lg shadow-lg p-3">
+        <div className="text-xs font-semibold text-gray-500 mb-2">{title}</div>
         {users.length === 0 ? (
           <div className="text-xs text-gray-500">No reactions yet</div>
         ) : (
-          <div className="max-h-52 overflow-y-auto space-y-1">
+          <div className="max-h-48 overflow-y-auto">
             {users.map((u) => (
-              <div
-                key={u.id}
-                className="flex items-center gap-3 py-1.5 rounded-lg hover:bg-gray-50"
-              >
-                <Avatar name={u.name} size={28} />
+              <div key={u.id} className="flex items-center gap-3 py-1.5 border-b last:border-b-0">
+                <div className="w-8 h-8 rounded-full overflow-hidden">
+                  <Avatar name={u.name} size={32} />
+                </div>
                 <div className="flex-1">
-                  <div className="text-sm text-gray-800 font-medium">
-                    {u.name}
-                  </div>
-                  {u.department && (
-                    <div className="text-xs text-gray-400">
-                      {u.department}
-                    </div>
-                  )}
+                  <div className="text-sm text-gray-800">{u.name}</div>
+                  {u.department && <div className="text-xs text-gray-400">{u.department}</div>}
                 </div>
               </div>
             ))}
           </div>
         )}
+        <button onClick={onClose} className="w-full mt-3 text-xs text-center text-blue-600">
+          Close
+        </button>
       </div>
     </div>
   );
 }
 
-function StatCard({ title, value, hint }) {
+function StatCard({ title, value }) {
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 flex flex-col gap-1">
-      <div className="text-xs font-medium uppercase tracking-wide text-gray-400">
-        {title}
-      </div>
-      <div className="text-2xl font-semibold text-gray-900">{value}</div>
-      {hint && <div className="text-[11px] text-gray-400">{hint}</div>}
+    <div className="bg-white rounded-xl shadow p-4">
+      <div className="text-xs text-gray-500">{title}</div>
+      <div className="text-2xl font-bold mt-1">{value}</div>
     </div>
   );
 }
 
 function Leaderboard({ title, data }) {
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
-      <h2 className="text-sm font-semibold text-gray-800 mb-3 flex items-center justify-between">
-        <span>{title}</span>
-        <span className="text-[11px] text-gray-400">
-          {data.length === 0 ? "No data yet" : `${data.length} entries`}
-        </span>
-      </h2>
+    <div className="bg-white rounded-xl shadow p-4">
+      <h2 className="text-sm font-semibold text-gray-700 mb-3">{title}</h2>
       {data.length === 0 ? (
-        <p className="text-xs text-gray-500">Nothing to show yet.</p>
+        <p className="text-xs text-gray-500">No data yet</p>
       ) : (
         <ul className="space-y-2 text-sm">
-          {data.map((u, index) => (
-            <li
-              key={u.id}
-              className="flex items-center justify-between bg-gradient-to-r from-gray-50 to-white rounded-xl px-3 py-2 border border-gray-100"
-            >
+          {data.map((u) => (
+            <li key={u.id} className="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-blue-50 flex items-center justify-center text-xs">
-                  {index === 0
-                    ? "🥇"
-                    : index === 1
-                    ? "🥈"
-                    : index === 2
-                    ? "🥉"
-                    : index + 1}
-                </div>
-                <div className="flex items-center gap-2">
-                  <Avatar name={u.name} size={32} />
-                  <div>
-                    <div className="font-semibold text-gray-800">
-                      {u.name}
-                    </div>
-                    <div className="text-xs text-gray-500">
-                      {u.department || "—"}
-                    </div>
-                  </div>
+                <Avatar name={u.name} size={32} />
+                <div>
+                  <div className="font-semibold">{u.name}</div>
+                  <div className="text-xs text-gray-500">{u.department}</div>
                 </div>
               </div>
-              <div className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-1 rounded-full">
-                {title.includes("Tagged")
-                  ? `${u.taggedCount} tags`
-                  : `${u.points} pts`}
+              <div className="text-xs font-semibold text-emerald-700">
+                {title.includes("Tagged") ? `${u.taggedCount} tags` : `${u.points} pts`}
               </div>
             </li>
           ))}
@@ -203,78 +153,52 @@ function Leaderboard({ title, data }) {
   );
 }
 
-/* =========================================================
-   TABLE COMPONENTS (Reports, Users, Comments)
-   ========================================================= */
+/* ---------- TABLES ---------- */
 
 function ModerationTable({ reports, loading, onResolve, onDeleteShoutout }) {
   return (
     <>
       <div className="flex items-center justify-between mb-3">
-        <h2 className="text-sm font-semibold text-gray-800">
-          Reported Shoutouts
-        </h2>
-        <div className="text-xs text-gray-500">
-          {loading ? "Updating..." : `${reports.length} reports`}
-        </div>
+        <h2 className="text-sm font-semibold text-gray-700">Reported Shout-outs</h2>
+        <div className="text-xs text-gray-500">{loading ? "Updating..." : `${reports.length} reports`}</div>
       </div>
 
       {reports.length === 0 ? (
-        <p className="text-xs text-gray-500">
-          🎉 No reported shoutouts. All clear!
-        </p>
+        <p className="text-xs text-gray-500">🎉 No reported shout-outs</p>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-gray-100">
+        <div className="overflow-x-auto">
           <table className="min-w-full text-xs">
             <thead>
               <tr className="bg-gray-50 text-gray-500">
-                <th className="text-left px-3 py-2 font-medium">Shoutout</th>
-                <th className="text-left px-3 py-2 font-medium">Sender</th>
-                <th className="text-left px-3 py-2 font-medium">
-                  Reported By
-                </th>
-                <th className="text-left px-3 py-2 font-medium">Reason</th>
-                <th className="text-left px-3 py-2 font-medium">Date</th>
-                <th className="text-right px-3 py-2 font-medium">Actions</th>
+                <th className="text-left px-3 py-2">Shout-out</th>
+                <th className="text-left px-3 py-2">Sender</th>
+                <th className="text-left px-3 py-2">Reported By</th>
+                <th className="text-left px-3 py-2">Reason</th>
+                <th className="text-left px-3 py-2">Date</th>
+                <th className="text-right px-3 py-2">Actions</th>
               </tr>
             </thead>
             <tbody>
               {reports.map((rep) => {
                 const s = rep.shoutout;
-                const snippet =
-                  s?.message?.length > 70
-                    ? s.message.slice(0, 70) + "..."
-                    : s?.message || "(no content)";
+                const snippet = s?.message?.length > 60 ? s.message.slice(0, 60) + "..." : s?.message || "(no content)";
                 return (
-                  <tr
-                    key={rep.id}
-                    className="border-t border-gray-100 hover:bg-gray-50/70"
-                  >
-                    <td className="px-3 py-2 align-top max-w-xs">
-                      <span className="text-gray-800">{snippet}</span>
-                    </td>
-                    <td className="px-3 py-2 align-top">
-                      {s?.sender?.name || "—"}
-                    </td>
-                    <td className="px-3 py-2 align-top">
-                      {rep.reported_by?.name ||
-                        rep.reported_by_name ||
-                        "—"}
-                    </td>
-                    <td className="px-3 py-2 align-top">{rep.reason}</td>
-                    <td className="px-3 py-2 align-top whitespace-nowrap">
-                      {dayjs(rep.created_at).format("MMM D, YYYY • h:mm A")}
-                    </td>
-                    <td className="px-3 py-2 align-top text-right space-x-2">
+                  <tr key={rep.id} className="border-t hover:bg-gray-50">
+                    <td className="px-3 py-2">{snippet}</td>
+                    <td className="px-3 py-2">{s?.sender?.name}</td>
+                    <td className="px-3 py-2">{rep.reported_by?.name || rep.reported_by_name || "—"}</td>
+                    <td className="px-3 py-2">{rep.reason}</td>
+                    <td className="px-3 py-2">{dayjs(rep.created_at).format("MMM D, YYYY • h:mm A")}</td>
+                    <td className="px-3 py-2 text-right space-x-2">
                       <button
                         onClick={() => onResolve(rep.id)}
-                        className="px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-[11px] font-medium"
+                        className="px-2 py-1 bg-emerald-100 text-emerald-700 rounded hover:bg-emerald-200 text-[11px]"
                       >
                         Resolve
                       </button>
                       <button
-                        onClick={() => onDeleteShoutout(s?.id)}
-                        className="px-2 py-1 rounded-full bg-red-50 text-red-600 hover:bg-red-100 text-[11px] font-medium"
+                        onClick={() => onDeleteShoutout(s.id)}
+                        className="px-2 py-1 bg-red-100 text-red-700 rounded hover:bg-red-200 text-[11px]"
                       >
                         Delete Post
                       </button>
@@ -292,33 +216,28 @@ function ModerationTable({ reports, loading, onResolve, onDeleteShoutout }) {
 
 function UsersTable({ users, onRole, onToggle, onDelete }) {
   return (
-    <div className="overflow-x-auto rounded-2xl border border-gray-100">
-      <h2 className="text-sm font-semibold text-gray-800 px-4 pt-3 pb-2">
-        Users
-      </h2>
+    <div className="overflow-x-auto">
+      <h2 className="text-sm font-semibold text-gray-700 mb-3">Users</h2>
       <table className="min-w-full text-xs">
         <thead>
           <tr className="bg-gray-50 text-gray-500">
-            <th className="px-3 py-2 text-left font-medium">Name</th>
-            <th className="px-3 py-2 text-left font-medium">Department</th>
-            <th className="px-3 py-2 text-left font-medium">Role</th>
-            <th className="px-3 py-2 text-left font-medium">Active</th>
-            <th className="px-3 py-2 text-right font-medium">Actions</th>
+            <th className="px-3 py-2 text-left">Name</th>
+            <th className="px-3 py-2 text-left">Department</th>
+            <th className="px-3 py-2 text-left">Role</th>
+            <th className="px-3 py-2 text-left">Active</th>
+            <th className="px-3 py-2 text-right">Actions</th>
           </tr>
         </thead>
         <tbody>
           {users.map((u) => (
-            <tr
-              key={u.id}
-              className="border-t border-gray-100 hover:bg-gray-50/70"
-            >
+            <tr key={u.id} className="border-t hover:bg-gray-50">
               <td className="px-3 py-2">{u.name}</td>
-              <td className="px-3 py-2">{u.department || "—"}</td>
+              <td className="px-3 py-2">{u.department}</td>
               <td className="px-3 py-2">
                 <select
                   value={u.role}
                   onChange={(e) => onRole(u.id, e.target.value)}
-                  className="border border-gray-200 rounded-full px-2 py-1 text-xs bg-white focus:ring-1 focus:ring-blue-400"
+                  className="border rounded px-2 py-1 text-xs"
                 >
                   <option value="employee">Employee</option>
                   <option value="admin">Admin</option>
@@ -327,10 +246,8 @@ function UsersTable({ users, onRole, onToggle, onDelete }) {
               <td className="px-3 py-2">
                 <button
                   onClick={() => onToggle(u.id)}
-                  className={`px-2 py-1 rounded-full text-[11px] font-medium ${
-                    u.is_active
-                      ? "bg-emerald-500 text-white hover:bg-emerald-600"
-                      : "bg-gray-400 text-white hover:bg-gray-500"
+                  className={`px-2 py-1 rounded text-white text-[11px] ${
+                    u.is_active ? "bg-emerald-600 hover:bg-emerald-700" : "bg-gray-500 hover:bg-gray-600"
                   }`}
                 >
                   {u.is_active ? "Active" : "Inactive"}
@@ -339,23 +256,13 @@ function UsersTable({ users, onRole, onToggle, onDelete }) {
               <td className="px-3 py-2 text-right">
                 <button
                   onClick={() => onDelete(u.id)}
-                  className="px-2 py-1 rounded-full bg-red-50 text-red-600 hover:bg-red-100 text-[11px] font-medium"
+                  className="px-2 py-1 bg-red-100 text-red-700 rounded hover:bg-red-200 text-[11px]"
                 >
                   Delete
                 </button>
               </td>
             </tr>
           ))}
-          {users.length === 0 && (
-            <tr>
-              <td
-                colSpan={5}
-                className="px-3 py-4 text-center text-xs text-gray-500"
-              >
-                No users found.
-              </td>
-            </tr>
-          )}
         </tbody>
       </table>
     </div>
@@ -366,43 +273,28 @@ function CommentsTable({ comments, onDelete, flaggedMode = false }) {
   const hasData = comments && comments.length > 0;
 
   return (
-    <div className="space-y-3">
-      <h2 className="text-sm font-semibold text-gray-800">
-        {flaggedMode ? "Flagged / Toxic Comments" : "All Comments"}
-      </h2>
+    <div>
+      <h2 className="text-sm font-semibold text-gray-700 mb-3">{flaggedMode ? "Flagged / Toxic Comments" : "All Comments"}</h2>
 
       {!hasData ? (
-        <p className="text-xs text-gray-500">
-          {flaggedMode
-            ? "🎉 No flagged comments. Great job team!"
-            : "No comments available."}
-        </p>
+        <p className="text-xs text-gray-500">{flaggedMode ? "🎉 No flagged comments" : "No comments available"}</p>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-gray-100">
+        <div className="overflow-x-auto">
           <table className="min-w-full text-xs">
             <thead>
               <tr className="bg-gray-50 text-gray-500">
-                <th className="px-3 py-2 text-left font-medium">User</th>
-                {flaggedMode && (
-                  <th className="px-3 py-2 text-left font-medium">
-                    Flagged By
-                  </th>
-                )}
-                <th className="px-3 py-2 text-left font-medium">Comment</th>
-                {flaggedMode && (
-                  <th className="px-3 py-2 text-left font-medium">Reason</th>
-                )}
-                <th className="px-3 py-2 text-left font-medium">Date</th>
-                <th className="px-3 py-2 text-right font-medium">Actions</th>
+                <th className="px-3 py-2 text-left">User</th>
+                {flaggedMode && <th className="px-3 py-2 text-left">Flagged By</th>}
+                <th className="px-3 py-2 text-left">Comment</th>
+                {flaggedMode && <th className="px-3 py-2 text-left">Reason</th>}
+                <th className="px-3 py-2 text-left">Date</th>
+                <th className="px-3 py-2 text-right">Actions</th>
               </tr>
             </thead>
             <tbody>
               {comments.map((c) => (
-                <tr
-                  key={c.id}
-                  className="border-t border-gray-100 hover:bg-gray-50/70"
-                >
-                  <td className="px-3 py-2">{c.user?.name || "—"}</td>
+                <tr key={c.id} className="border-t hover:bg-gray-50">
+                  <td className="px-3 py-2">{c.user?.name}</td>
                   {flaggedMode && (
                     <td className="px-3 py-2">
                       {c.flagged_by?.name ||
@@ -416,19 +308,13 @@ function CommentsTable({ comments, onDelete, flaggedMode = false }) {
                         "—"}
                     </td>
                   )}
-                  <td className="px-3 py-2 max-w-xs">{c.content}</td>
-                  {flaggedMode && (
-                    <td className="px-3 py-2 max-w-xs">
-                      {c.flag_reason || "—"}
-                    </td>
-                  )}
-                  <td className="px-3 py-2 whitespace-nowrap">
-                    {dayjs(c.created_at).format("MMM D, h:mm A")}
-                  </td>
+                  <td className="px-3 py-2">{c.content}</td>
+                  {flaggedMode && <td className="px-3 py-2">{c.flag_reason}</td>}
+                  <td className="px-3 py-2">{dayjs(c.created_at).format("MMM D, h:mm A")}</td>
                   <td className="px-3 py-2 text-right">
                     <button
                       onClick={() => onDelete(c.id)}
-                      className="px-2 py-1 rounded-full bg-red-50 text-red-600 hover:bg-red-100 text-[11px] font-medium"
+                      className="px-2 py-1 bg-red-100 text-red-700 rounded hover:bg-red-200 text-[11px]"
                     >
                       Delete
                     </button>
@@ -443,9 +329,7 @@ function CommentsTable({ comments, onDelete, flaggedMode = false }) {
   );
 }
 
-/* =========================================================
-   MAIN ADMIN DASHBOARD
-   ========================================================= */
+/* ---------- MAIN COMPONENT ---------- */
 
 export default function AdminDashboard({
   user = { name: "Admin", department: "HR", role: "admin" },
@@ -461,10 +345,10 @@ export default function AdminDashboard({
   const [loading, setLoading] = useState(false);
   const [moderationLoading, setModerationLoading] = useState(false);
 
-  // FEED vs ANALYTICS tab
+  // New: main section selector: 'feed' or 'analytics'
   const [mainSection, setMainSection] = useState("feed");
 
-  // analytics sub-tab
+  // analytics sub-tab (reports/users/comments/flagged)
   const [analyticsTab, setAnalyticsTab] = useState("reports");
 
   // FEED state
@@ -474,21 +358,17 @@ export default function AdminDashboard({
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [filteredUsers, setFilteredUsers] = useState([]);
 
-  // Filters
   const [filterDept, setFilterDept] = useState("all");
   const [filterSender, setFilterSender] = useState("all");
   const [filterDate, setFilterDate] = useState("all");
 
-  // NEW shoutout modal (admin posting)
+  // POST shoutout (admin feed)
   const [showNewModal, setShowNewModal] = useState(false);
   const [newMessage, setNewMessage] = useState("");
   const [newRecipients, setNewRecipients] = useState([]);
 
-  // PROFILE overlay (same style as user dashboard)
+  // PROFILE OVERLAY (copied from Dashboard.js)
   const [profileUser, setProfileUser] = useState(null);
-
-  // Reaction hover popup
-  const [showReactionPopup, setShowReactionPopup] = useState(null);
 
   const openProfile = (profileUserObj) => {
     if (!profileUserObj) return;
@@ -497,10 +377,15 @@ export default function AdminDashboard({
 
   const closeProfile = () => setProfileUser(null);
 
-  const openEditProfile = () => {
-    // In admin you may later add routing to /update-profile
+  const openEditProfile = (profileUserObj) => {
+    // Close overlay and optionally navigate to edit page if you implement routing
     setProfileUser(null);
+    // If you have routing, you might navigate to "/update-profile"
+    // e.g. navigate("/update-profile")
   };
+
+  // ⭐ NEW: Reaction popup state: { postId, type } or null
+  const [showReactionPopup, setShowReactionPopup] = useState(null);
 
   useEffect(() => {
     setCommentText("");
@@ -509,7 +394,7 @@ export default function AdminDashboard({
     setFilteredUsers([]);
   }, [activePostId]);
 
-  /* ---------- Confirm toast helper (Yes / No) ---------- */
+  /* ---------- Confirm toast helper ---------- */
   const confirmToast = (message) =>
     new Promise((resolve) => {
       const toastId = toast.info(
@@ -521,7 +406,7 @@ export default function AdminDashboard({
                 toast.dismiss(toastId);
                 resolve(true);
               }}
-              className="px-3 py-1 bg-red-600 text-white rounded-full text-xs"
+              className="px-3 py-1 bg-red-600 text-white rounded text-xs"
             >
               Yes
             </button>
@@ -530,7 +415,7 @@ export default function AdminDashboard({
                 toast.dismiss(toastId);
                 resolve(false);
               }}
-              className="px-3 py-1 bg-gray-200 rounded-full text-xs"
+              className="px-3 py-1 bg-gray-200 rounded text-xs"
             >
               No
             </button>
@@ -544,9 +429,7 @@ export default function AdminDashboard({
       );
     });
 
-  /* =========================================================
-     LOADERS
-     ========================================================= */
+  /* ---------- LOADERS ---------- */
 
   const loadShoutouts = async () => {
     setLoading(true);
@@ -560,12 +443,9 @@ export default function AdminDashboard({
           star: 0,
           ...(d.reactions || {}),
         },
-        myReactions:
-          d.my_reactions || d.user_reactions || d.myReactions || [],
+        myReactions: d.my_reactions || d.user_reactions || d.myReactions || [],
         comments: d.comments || [],
-        comments_count:
-          d.comments_count ??
-          (Array.isArray(d.comments) ? d.comments.length : 0),
+        comments_count: d.comments_count ?? (Array.isArray(d.comments) ? d.comments.length : 0),
         reactionUsers:
           d.reaction_users ||
           d.reactionUsers || {
@@ -578,9 +458,8 @@ export default function AdminDashboard({
     } catch (err) {
       console.error("Failed to load shoutouts:", err);
       toast.error("Failed to load shoutouts");
-    } finally {
-      setLoading(false);
     }
+    setLoading(false);
   };
 
   const loadReports = async () => {
@@ -625,6 +504,7 @@ export default function AdminDashboard({
 
   useEffect(() => {
     if (!token) return;
+    // Always load feeds and moderation assets so both sections are ready
     loadShoutouts();
     loadReports();
     loadUsers();
@@ -633,33 +513,25 @@ export default function AdminDashboard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
-  /* =========================================================
-     STATS & LEADERBOARD DATA
-     ========================================================= */
+  /* ---------- STATS ---------- */
 
-  const { totalUsers, totalShoutouts, totalComments, totalReactions } =
-    useMemo(() => {
-      const userIds = new Set();
-      let reactionCount = 0;
+  const { totalUsers, totalShoutouts, totalComments, totalReactions } = useMemo(() => {
+    const userIds = new Set();
+    let reactionCount = 0;
 
-      shoutouts.forEach((s) => {
-        if (s.sender?.id) userIds.add(s.sender.id);
-        (s.recipients || []).forEach(
-          (r) => r.id && userIds.add(r.id)
-        );
-        reactionCount +=
-          (s.reactions?.like || 0) +
-          (s.reactions?.clap || 0) +
-          (s.reactions?.star || 0);
-      });
+    shoutouts.forEach((s) => {
+      if (s.sender?.id) userIds.add(s.sender.id);
+      (s.recipients || []).forEach((r) => r.id && userIds.add(r.id));
+      reactionCount += (s.reactions?.like || 0) + (s.reactions?.clap || 0) + (s.reactions?.star || 0);
+    });
 
-      return {
-        totalUsers: userIds.size,
-        totalShoutouts: shoutouts.length,
-        totalComments: comments.length,
-        totalReactions: reactionCount,
-      };
-    }, [shoutouts, comments]);
+    return {
+      totalUsers: userIds.size,
+      totalShoutouts: shoutouts.length,
+      totalComments: comments.length,
+      totalReactions: reactionCount,
+    };
+  }, [shoutouts, comments]);
 
   const topContributors = useMemo(() => {
     const map = {};
@@ -693,9 +565,7 @@ export default function AdminDashboard({
         map[r.id].points += 2;
       });
     });
-    return Object.values(map)
-      .sort((a, b) => b.points - a.points)
-      .slice(0, 5);
+    return Object.values(map).sort((a, b) => b.points - a.points).slice(0, 5);
   }, [shoutouts]);
 
   const mostTagged = useMemo(() => {
@@ -713,12 +583,10 @@ export default function AdminDashboard({
         map[r.id].taggedCount += 1;
       })
     );
-    return Object.values(map)
-      .sort((a, b) => b.taggedCount - a.taggedCount)
-      .slice(0, 5);
+    return Object.values(map).sort((a, b) => b.taggedCount - a.taggedCount).slice(0, 5);
   }, [shoutouts]);
 
-  // Profile stats, same logic as user dashboard
+  // PROFILE STATS (same logic as Dashboard.js)
   const getProfileStats = (profileUserObj) => {
     if (!profileUserObj || !profileUserObj.id) {
       return {
@@ -733,13 +601,9 @@ export default function AdminDashboard({
       };
     }
 
-    const sent = shoutouts.filter(
-      (s) => s.sender?.id === profileUserObj.id
-    );
+    const sent = shoutouts.filter((s) => s.sender?.id === profileUserObj.id);
     const received = shoutouts.filter((s) =>
-      (s.recipients || []).some(
-        (r) => r.id === profileUserObj.id
-      )
+      (s.recipients || []).some((r) => r.id === profileUserObj.id)
     );
 
     const sentCount = sent.length;
@@ -755,8 +619,7 @@ export default function AdminDashboard({
       starCount += s.reactions?.star || 0;
     });
 
-    const reactionScore =
-      likeCount * 1 + clapCount * 2 + starCount * 3;
+    const reactionScore = likeCount * 1 + clapCount * 2 + starCount * 3;
 
     return {
       sent,
@@ -770,22 +633,14 @@ export default function AdminDashboard({
     };
   };
 
-  /* =========================================================
-     FEED HELPERS (reactions, comments, tagging)
-     ========================================================= */
+  /* ---------- FEED HELPERS ---------- */
 
   const loadCommentsForPost = async (postId) => {
     try {
       const postComments = await getComments(postId, token);
       setShoutouts((prev) =>
         prev.map((s) =>
-          s.id === postId
-            ? {
-                ...s,
-                comments: postComments,
-                comments_count: postComments.length,
-              }
-            : s
+          s.id === postId ? { ...s, comments: postComments, comments_count: postComments.length } : s
         )
       );
     } catch (err) {
@@ -802,22 +657,11 @@ export default function AdminDashboard({
         return prev.map((s) => {
           if (s.id !== postId) return s;
           const reactions = { ...s.reactions };
-          const my = Array.isArray(s.myReactions)
-            ? s.myReactions
-            : [];
+          const my = Array.isArray(s.myReactions) ? s.myReactions : [];
           const has = my.includes(type);
-          const newCount = Math.max(
-            0,
-            (reactions[type] || 0) + (has ? -1 : 1)
-          );
-          const newMy = has
-            ? my.filter((t) => t !== type)
-            : [...my, type];
-          return {
-            ...s,
-            reactions: { ...reactions, [type]: newCount },
-            myReactions: newMy,
-          };
+          const newCount = Math.max(0, (reactions[type] || 0) + (has ? -1 : 1));
+          const newMy = has ? my.filter((t) => t !== type) : [...my, type];
+          return { ...s, reactions: { ...reactions, [type]: newCount }, myReactions: newMy };
         });
       });
 
@@ -837,10 +681,7 @@ export default function AdminDashboard({
     const parts = text.split(regex);
     return parts.map((part, i) =>
       regex.test(part) ? (
-        <span
-          key={i}
-          className="text-blue-600 font-semibold bg-blue-50 px-1.5 py-0.5 rounded-md"
-        >
+        <span key={i} className="text-blue-600 font-semibold bg-blue-50 px-1.5 py-0.5 rounded-md">
           {part}
         </span>
       ) : (
@@ -880,11 +721,7 @@ export default function AdminDashboard({
     if (atIndex >= 0) {
       const query = value.slice(atIndex + 1).toLowerCase();
       if (query.length > 0) {
-        const matches = users.filter((u) =>
-          (u.name || "")
-            .toLowerCase()
-            .includes(query)
-        );
+        const matches = users.filter((u) => (u.name || "").toLowerCase().includes(query));
         setFilteredUsers(matches);
         setShowSuggestions(matches.length > 0);
       } else {
@@ -899,20 +736,13 @@ export default function AdminDashboard({
 
   const handleTagSelect = (selectedUser) => {
     const atIndex = commentText.lastIndexOf("@");
-    const newText =
-      commentText.slice(0, atIndex + 1) +
-      selectedUser.name +
-      " " +
-      commentText.slice(atIndex + 1);
+    const newText = commentText.slice(0, atIndex + 1) + selectedUser.name + " " + commentText.slice(atIndex + 1);
     setCommentText(newText);
-    setTaggedUsers((prev) =>
-      prev.find((p) => p.id === selectedUser.id)
-        ? prev
-        : [...prev, selectedUser]
-    );
+    setTaggedUsers((prev) => (prev.find((p) => p.id === selectedUser.id) ? prev : [...prev, selectedUser]));
     setShowSuggestions(false);
   };
 
+  // Admin creates shoutout (feed)
   const postNewShoutout = async () => {
     if (!newMessage.trim()) return;
     try {
@@ -934,9 +764,7 @@ export default function AdminDashboard({
     }
   };
 
-  /* =========================================================
-     ADMIN ACTIONS
-     ========================================================= */
+  /* ---------- ADMIN ACTIONS ---------- */
 
   const handleResolveReport = async (id) => {
     const yes = await confirmToast("Mark this report as resolved?");
@@ -1016,110 +844,69 @@ export default function AdminDashboard({
     }
   };
 
-  /* =========================================================
-     FILTERED FEED
-     ========================================================= */
+  /* ---------- FILTERED FEED ---------- */
 
   const filteredShoutouts = useMemo(() => {
     return shoutouts.filter((post) => {
-      if (
-        filterDept !== "all" &&
-        post.sender?.department !== filterDept
-      )
-        return false;
-      if (
-        filterSender !== "all" &&
-        post.sender?.name !== filterSender
-      )
-        return false;
+      if (filterDept !== "all" && post.sender?.department !== filterDept) return false;
+      if (filterSender !== "all" && post.sender?.name !== filterSender) return false;
 
       const created = dayjs(post.created_at);
-      if (filterDate === "today" && !created.isSame(dayjs(), "day"))
-        return false;
-      if (filterDate === "week" && !created.isSame(dayjs(), "week"))
-        return false;
-      if (
-        filterDate === "month" &&
-        !created.isSame(dayjs(), "month")
-      )
-        return false;
+      if (filterDate === "today" && !created.isSame(dayjs(), "day")) return false;
+      if (filterDate === "week" && !created.isSame(dayjs(), "week")) return false;
+      if (filterDate === "month" && !created.isSame(dayjs(), "month")) return false;
 
       return true;
     });
   }, [shoutouts, filterDept, filterSender, filterDate]);
 
   const departmentOptions = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          shoutouts
-            .map((s) => s.sender?.department)
-            .filter((d) => d && d !== "")
-        )
-      ),
+    () => Array.from(new Set(shoutouts.map((s) => s.sender?.department).filter((d) => d && d !== ""))),
     [shoutouts]
   );
 
   const senderOptions = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          shoutouts
-            .map((s) => s.sender?.name)
-            .filter((n) => n && n !== "")
-        )
-      ),
+    () => Array.from(new Set(shoutouts.map((s) => s.sender?.name).filter((n) => n && n !== ""))),
     [shoutouts]
   );
 
-  /* =========================================================
-     RENDER
-     ========================================================= */
+  /* ---------- RENDER ---------- */
 
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-900">
-      <ToastContainer
-        position="top-right"
-        autoClose={3000}
-        hideProgressBar={false}
-        newestOnTop
-        closeOnClick
-        pauseOnHover
-      />
+    <div className="min-h-screen bg-gray-50 text-gray-900 relative">
+      <ToastContainer position="top-right" autoClose={3000} />
 
-      {/* HEADER */}
-      <header className="w-full bg-white/80 backdrop-blur border-b border-gray-100 py-3 px-6 flex items-center justify-between sticky top-0 z-30">
-        <BragboardLogo size={38} />
+      <header className="w-full bg-white shadow-sm py-3 px-6 flex items-center justify-between sticky top-0 z-20">
+        <BragboardLogo size={36} />
         <div className="flex items-center gap-3">
           <div className="hidden sm:flex flex-col items-end text-right">
-            <span className="text-sm font-semibold text-gray-800">
-              {user.name}
-            </span>
+            <span className="text-sm font-semibold">{user.name}</span>
             <span className="text-xs text-gray-500">
               {user.department} • {user.role}
             </span>
           </div>
-          <Avatar name={user.name} size={38} />
+          <Avatar name={user.name} size={40} />
           <button
             onClick={onLogout}
-            className="ml-3 px-3 py-1.5 text-xs rounded-full bg-red-600 text-white hover:bg-red-700 shadow-sm"
+            className="ml-4 px-3 py-1.5 text-xs rounded bg-red-600 text-white hover:bg-red-700"
           >
             Log out
           </button>
         </div>
       </header>
 
-      {/* PROFILE OVERLAY */}
+      {/* PROFILE OVERLAY (exact same UI as Dashboard.js) */}
       {profileUser && (
-        <div className="fixed inset-0 z-40 bg-black/30 flex items-start justify-center pt-16">
+        <div className="fixed inset-0 z-40 bg-black bg-opacity-30 flex items-start justify-center pt-16">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl mx-4 max-h-[80vh] overflow-y-auto relative">
             <div className="absolute top-3 right-3 flex items-center gap-2">
               <button
-                onClick={openEditProfile}
-                className="text-sm px-3 py-1 rounded-full bg-blue-50 text-blue-700 hover:bg-blue-100"
+                onClick={() => openEditProfile(profileUser)}
+                className="text-sm px-3 py-1 rounded bg-blue-50 text-blue-700 hover:bg-blue-100"
               >
                 Edit Profile
               </button>
+
               <button
                 onClick={closeProfile}
                 className="text-gray-400 hover:text-gray-600 text-sm"
@@ -1131,17 +918,12 @@ export default function AdminDashboard({
             <div className="p-6 pb-4 border-b flex items-center gap-4">
               <Avatar name={profileUser.name} size={72} />
               <div>
-                <h2 className="text-2xl font-semibold">
-                  {profileUser.name}
-                </h2>
+                <h2 className="text-2xl font-semibold">{profileUser.name}</h2>
                 <p className="text-sm text-gray-500">
-                  {profileUser.department || "General"} •{" "}
-                  {profileUser.role || "Employee"}
+                  {profileUser.department || "General"} • {profileUser.role || "Employee"}
                 </p>
                 {profileUser.id && (
-                  <p className="text-xs text-gray-400 mt-1">
-                    User ID: {profileUser.id}
-                  </p>
+                  <p className="text-xs text-gray-400 mt-1">User ID: {profileUser.id}</p>
                 )}
               </div>
             </div>
@@ -1151,91 +933,56 @@ export default function AdminDashboard({
               return (
                 <div className="p-6 pt-4 space-y-6">
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <StatCard
-                      title="Shoutouts Sent"
-                      value={stats.sentCount}
-                    />
-                    <StatCard
-                      title="Shoutouts Received"
-                      value={stats.receivedCount}
-                    />
-                    <div className="bg-gray-50 rounded-2xl p-4">
-                      <div className="text-xs text-gray-500 mb-1">
-                        Reactions (Like / Clap / Star)
-                      </div>
-                      <div className="text-sm font-semibold text-gray-800">
-                        {stats.likeCount} / {stats.clapCount} /{" "}
-                        {stats.starCount}
-                      </div>
+                    <div className="bg-gray-50 rounded-xl p-4">
+                      <div className="text-xs text-gray-500">Shoutouts Sent</div>
+                      <div className="text-2xl font-semibold">{stats.sentCount}</div>
                     </div>
-                    <StatCard
-                      title="Reaction Score"
-                      value={stats.reactionScore}
-                    />
+
+                    <div className="bg-gray-50 rounded-xl p-4">
+                      <div className="text-xs text-gray-500">Shoutouts Received</div>
+                      <div className="text-2xl font-semibold">{stats.receivedCount}</div>
+                    </div>
+
+                    <div className="bg-gray-50 rounded-xl p-4">
+                      <div className="text-xs text-gray-500 mb-1">Reactions (Like / Clap / Star)</div>
+                      <div className="text-sm font-semibold">{stats.likeCount} / {stats.clapCount} / {stats.starCount}</div>
+                    </div>
+
+                    <div className="bg-gray-50 rounded-xl p-4">
+                      <div className="text-xs text-gray-500">Reaction Score</div>
+                      <div className="text-2xl font-semibold">{stats.reactionScore}</div>
+                    </div>
                   </div>
 
                   <div className="grid md:grid-cols-2 gap-4">
-                    <div className="bg-white border border-gray-100 rounded-2xl p-4">
-                      <h3 className="text-sm font-semibold mb-3">
-                        Shoutouts Sent
-                      </h3>
+                    <div className="bg-white border rounded-xl p-4">
+                      <h3 className="text-sm font-semibold mb-3">Shoutouts Sent</h3>
                       {stats.sent.length === 0 ? (
-                        <p className="text-xs text-gray-500">
-                          No shoutouts sent yet.
-                        </p>
+                        <p className="text-xs text-gray-500">No shoutouts sent yet.</p>
                       ) : (
                         <ul className="space-y-2 max-h-64 overflow-y-auto text-xs">
                           {stats.sent.map((s) => (
-                            <li
-                              key={s.id}
-                              className="border border-gray-100 rounded-xl p-2"
-                            >
-                              <div className="text-gray-800">
-                                {s.message}
-                              </div>
-                              <div className="text-gray-500 mt-1">
-                                To:{" "}
-                                {(s.recipients || [])
-                                  .map((r) => r.name)
-                                  .join(", ") || "—"}
-                              </div>
-                              <div className="text-[10px] text-gray-400 mt-1">
-                                {dayjs(s.created_at).format(
-                                  "MMM D, YYYY • h:mm A"
-                                )}
-                              </div>
+                            <li key={s.id} className="border rounded-lg p-2">
+                              <div className="text-gray-800">{s.message}</div>
+                              <div className="text-gray-500 mt-1">To: {(s.recipients || []).map((r) => r.name).join(", ") || "—"}</div>
+                              <div className="text-[10px] text-gray-400 mt-1">{dayjs(s.created_at).format("MMM D, YYYY • h:mm A")}</div>
                             </li>
                           ))}
                         </ul>
                       )}
                     </div>
 
-                    <div className="bg-white border border-gray-100 rounded-2xl p-4">
-                      <h3 className="text-sm font-semibold mb-3">
-                        Shoutouts Received
-                      </h3>
+                    <div className="bg-white border rounded-xl p-4">
+                      <h3 className="text-sm font-semibold mb-3">Shoutouts Received</h3>
                       {stats.received.length === 0 ? (
-                        <p className="text-xs text-gray-500">
-                          No shoutouts received yet.
-                        </p>
+                        <p className="text-xs text-gray-500">No shoutouts received yet.</p>
                       ) : (
                         <ul className="space-y-2 max-h-64 overflow-y-auto text-xs">
                           {stats.received.map((s) => (
-                            <li
-                              key={s.id}
-                              className="border border-gray-100 rounded-xl p-2"
-                            >
-                              <div className="text-gray-800">
-                                {s.message}
-                              </div>
-                              <div className="text-gray-500 mt-1">
-                                From: {s.sender?.name || "Unknown"}
-                              </div>
-                              <div className="text-[10px] text-gray-400 mt-1">
-                                {dayjs(s.created_at).format(
-                                  "MMM D, YYYY • h:mm A"
-                                )}
-                              </div>
+                            <li key={s.id} className="border rounded-lg p-2">
+                              <div className="text-gray-800">{s.message}</div>
+                              <div className="text-gray-500 mt-1">From: {s.sender?.name || "Unknown"}</div>
+                              <div className="text-[10px] text-gray-400 mt-1">{dayjs(s.created_at).format("MMM D, YYYY • h:mm A")}</div>
                             </li>
                           ))}
                         </ul>
@@ -1249,50 +996,36 @@ export default function AdminDashboard({
         </div>
       )}
 
-      {/* MAIN CONTENT */}
       <div className="p-4 lg:p-8 max-w-7xl mx-auto space-y-6">
-        {/* Section switcher */}
-        <div className="flex gap-3 bg-white rounded-full shadow-sm border border-gray-100 w-fit px-1 py-1">
+        {/* Top section switcher */}
+        <div className="flex gap-3">
           <button
             onClick={() => setMainSection("feed")}
-            className={`px-4 py-1.5 rounded-full text-sm transition ${
-              mainSection === "feed"
-                ? "bg-gradient-to-r from-blue-600 to-teal-500 text-white shadow-sm"
-                : "text-gray-600 hover:bg-gray-100"
-            }`}
+            className={`px-4 py-2 rounded ${mainSection === "feed" ? "bg-white shadow font-semibold" : "bg-gray-100 text-gray-600"}`}
           >
             Feed
           </button>
           <button
             onClick={() => setMainSection("analytics")}
-            className={`px-4 py-1.5 rounded-full text-sm transition ${
-              mainSection === "analytics"
-                ? "bg-gradient-to-r from-blue-600 to-teal-500 text-white shadow-sm"
-                : "text-gray-600 hover:bg-gray-100"
-            }`}
+            className={`px-4 py-2 rounded ${mainSection === "analytics" ? "bg-white shadow font-semibold" : "bg-gray-100 text-gray-600"}`}
           >
-            Analytics & Moderation
+            Analytics
           </button>
         </div>
 
-        {/* ================== FEED SECTION ================== */}
+        {/* ---------- FEED SECTION (admin can post/react/comment) ---------- */}
         {mainSection === "feed" && (
-          <section className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 lg:p-6">
-            <div className="flex flex-col md:flex-row md:items-center gap-4 mb-5">
+          <section className="bg-white rounded-xl shadow p-4">
+            <div className="flex items-center gap-4 mb-4">
               <div className="flex-1">
-                <h2 className="text-lg font-semibold text-gray-900">
-                  Admin Recognition Feed
-                </h2>
-                <p className="text-xs text-gray-500">
-                  Post, react and keep an eye on the culture — all in one
-                  place.
-                </p>
+                <h2 className="text-lg font-semibold">Admin Recognition Feed</h2>
+                <div className="text-xs text-gray-500">Post, react and moderate directly from here</div>
               </div>
 
               <div className="flex gap-2">
                 <button
                   onClick={() => setShowNewModal(true)}
-                  className="px-3 py-2 bg-gradient-to-r from-blue-600 to-teal-500 text-white text-sm rounded-full shadow-sm hover:shadow-md"
+                  className="px-3 py-2 bg-gradient-to-r from-blue-600 to-teal-500 text-white rounded"
                 >
                   Post Shoutout
                 </button>
@@ -1301,7 +1034,7 @@ export default function AdminDashboard({
                     loadShoutouts();
                     toast.info("Refreshing feed...");
                   }}
-                  className="px-3 py-2 bg-gray-100 text-sm rounded-full hover:bg-gray-200"
+                  className="px-3 py-2 bg-gray-100 rounded"
                 >
                   Refresh
                 </button>
@@ -1309,16 +1042,10 @@ export default function AdminDashboard({
             </div>
 
             {/* FILTER BAR */}
-            <div className="bg-gray-50/60 border border-gray-100 rounded-2xl px-4 py-3 mb-5 flex flex-wrap gap-6 items-end">
+            <div className="bg-white mb-4 flex flex-wrap gap-6 items-end">
               <div className="flex flex-col">
-                <label className="text-xs text-gray-500 mb-1">
-                  Department
-                </label>
-                <select
-                  value={filterDept}
-                  onChange={(e) => setFilterDept(e.target.value)}
-                  className="border border-gray-200 bg-white p-2 rounded-lg w-44 text-sm focus:ring-1 focus:ring-blue-400"
-                >
+                <label className="text-xs text-gray-500 mb-1">Department</label>
+                <select value={filterDept} onChange={(e) => setFilterDept(e.target.value)} className="border p-2 rounded w-44">
                   <option value="all">All</option>
                   {departmentOptions.map((dept) => (
                     <option key={dept} value={dept}>
@@ -1329,16 +1056,8 @@ export default function AdminDashboard({
               </div>
 
               <div className="flex flex-col">
-                <label className="text-xs text-gray-500 mb-1">
-                  Sender
-                </label>
-                <select
-                  value={filterSender}
-                  onChange={(e) =>
-                    setFilterSender(e.target.value)
-                  }
-                  className="border border-gray-200 bg-white p-2 rounded-lg w-44 text-sm focus:ring-1 focus:ring-blue-400"
-                >
+                <label className="text-xs text-gray-500 mb-1">Sender</label>
+                <select value={filterSender} onChange={(e) => setFilterSender(e.target.value)} className="border p-2 rounded w-44">
                   <option value="all">All</option>
                   {senderOptions.map((name) => (
                     <option key={name} value={name}>
@@ -1349,16 +1068,8 @@ export default function AdminDashboard({
               </div>
 
               <div className="flex flex-col">
-                <label className="text-xs text-gray-500 mb-1">
-                  Date
-                </label>
-                <select
-                  value={filterDate}
-                  onChange={(e) =>
-                    setFilterDate(e.target.value)
-                  }
-                  className="border border-gray-200 bg-white p-2 rounded-lg w-44 text-sm focus:ring-1 focus:ring-blue-400"
-                >
+                <label className="text-xs text-gray-500 mb-1">Date</label>
+                <select value={filterDate} onChange={(e) => setFilterDate(e.target.value)} className="border p-2 rounded w-44">
                   <option value="all">All Time</option>
                   <option value="today">Today</option>
                   <option value="week">This Week</option>
@@ -1367,295 +1078,122 @@ export default function AdminDashboard({
               </div>
             </div>
 
-            {/* FEED TITLE */}
             <div className="flex items-center justify-between mb-4 mt-1">
-              <h3 className="text-lg font-semibold text-gray-900">
-                Recognition Feed
-              </h3>
-              <div className="text-sm text-gray-500">
-                {loading
-                  ? "Loading..."
-                  : `${filteredShoutouts.length} posts`}
-              </div>
+              <h2 className="text-lg font-semibold">Recognition Feed</h2>
+              <div className="text-sm text-gray-500">{loading ? "Loading..." : `${filteredShoutouts.length} posts`}</div>
             </div>
 
-            {/* FEED LIST */}
             <div className="space-y-4">
               {filteredShoutouts.map((post) => {
-                const commentsCount =
-                  post.comments_count ??
-                  (post.comments
-                    ? post.comments.length
-                    : 0);
+                const commentsCount = post.comments_count ?? (post.comments ? post.comments.length : 0);
 
                 return (
-                  <article
-                    key={post.id}
-                    className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 hover:shadow-md transition"
-                  >
+                  <article key={post.id} className="bg-white rounded-2xl p-4 shadow hover:shadow-md transition border border-gray-100">
                     <div className="flex gap-3">
-                      <button
-                        type="button"
-                        onClick={() => openProfile(post.sender)}
-                        className="rounded-full focus:outline-none focus:ring-2 focus:ring-blue-400/60"
-                      >
-                        <Avatar
-                          name={post.sender?.name}
-                          size={48}
-                        />
+                      <button type="button" onClick={() => openProfile(post.sender)} className="rounded-full focus:outline-none focus:ring-2 focus:ring-blue-400">
+                        <Avatar name={post.sender?.name} size={48} />
                       </button>
-
                       <div className="flex-1">
-                        <div
-                          className="font-semibold text-gray-900 cursor-pointer hover:underline"
-                          onClick={() => openProfile(post.sender)}
-                        >
-                          {post.sender?.name}
-                        </div>
-                        <div className="text-xs text-gray-500">
-                          {post.sender?.department || "—"} •{" "}
-                          {dayjs(post.created_at).format(
-                            "MMM D, h:mm A"
-                          )}
-                        </div>
+                        <div className="font-semibold cursor-pointer hover:underline" onClick={() => openProfile(post.sender)}>{post.sender?.name}</div>
+                        <div className="text-xs text-gray-500">{post.sender?.department} • {dayjs(post.created_at).format("MMM D, h:mm A")}</div>
 
-                        <p className="mt-3 text-gray-800">
-                          {post.message}
-                        </p>
+                        <p className="mt-3 text-gray-800">{post.message}</p>
+                        <div className="mt-3 text-sm text-gray-600">To: <strong className="text-gray-800">{(post.recipients || []).map((r) => r.name).join(", ") || "All"}</strong></div>
 
-                        <div className="mt-3 text-sm text-gray-600">
-                          To:{" "}
-                          <strong className="text-gray-900">
-                            {(post.recipients || []).length === 0
-                              ? "All"
-                              : (post.recipients || [])
-                                  .map((r) => r.name)
-                                  .join(", ")}
-                          </strong>
-                        </div>
-
-                        {/* Reactions + Comments */}
                         <div className="mt-3 flex items-center gap-5 text-sm text-gray-600">
                           {/* LIKE */}
                           <div className="relative">
                             <button
-                              onClick={() =>
-                                toggleReaction(post.id, "like")
-                              }
-                              onMouseEnter={() =>
-                                setShowReactionPopup({
-                                  postId: post.id,
-                                  type: "like",
-                                })
-                              }
-                              onMouseLeave={() =>
-                                setShowReactionPopup(null)
-                              }
-                              className={`flex items-center gap-2 px-2 py-1 rounded-full transition ${
-                                post.myReactions?.includes("like")
-                                  ? "bg-pink-50 text-pink-700"
-                                  : "text-pink-600 hover:bg-pink-50"
-                              }`}
+                              onClick={() => toggleReaction(post.id, "like")}
+                              onMouseEnter={() => setShowReactionPopup({ postId: post.id, type: "like" })}
+                              onMouseLeave={() => setShowReactionPopup(null)}
+                              className={`flex items-center gap-2 px-2 py-1 rounded hover:bg-pink-100 transition ${post.myReactions?.includes("like") ? "text-pink-700 font-semibold" : "text-pink-600"}`}
                             >
-                              <Heart
-                                size={18}
-                                fill="currentColor"
-                              />
-                              <span>
-                                {post.reactions?.like || 0}
-                              </span>
+                              <Heart size={18} fill="currentColor" />
+                              <span>{post.reactions?.like || 0}</span>
                             </button>
-                            {showReactionPopup?.postId ===
-                              post.id &&
-                              showReactionPopup?.type ===
-                                "like" && (
-                                <ReactionPopup
-                                  users={
-                                    post.reactionUsers?.like ||
-                                    []
-                                  }
-                                  title="Liked by"
-                                  onClose={() =>
-                                    setShowReactionPopup(null)
-                                  }
-                                />
-                              )}
+                            {showReactionPopup?.postId === post.id && showReactionPopup?.type === "like" && (
+                              <ReactionPopup users={post.reactionUsers?.like || []} title="Liked by" onClose={() => setShowReactionPopup(null)} />
+                            )}
                           </div>
 
                           {/* CLAP */}
                           <div className="relative">
                             <button
-                              onClick={() =>
-                                toggleReaction(post.id, "clap")
-                              }
-                              onMouseEnter={() =>
-                                setShowReactionPopup({
-                                  postId: post.id,
-                                  type: "clap",
-                                })
-                              }
-                              onMouseLeave={() =>
-                                setShowReactionPopup(null)
-                              }
-                              className={`flex items-center gap-2 px-2 py-1 rounded-full transition ${
-                                post.myReactions?.includes("clap")
-                                  ? "bg-amber-50 text-amber-700"
-                                  : "text-amber-600 hover:bg-amber-50"
-                              }`}
+                              onClick={() => toggleReaction(post.id, "clap")}
+                              onMouseEnter={() => setShowReactionPopup({ postId: post.id, type: "clap" })}
+                              onMouseLeave={() => setShowReactionPopup(null)}
+                              className={`flex items-center gap-2 px-2 py-1 rounded hover:bg-yellow-100 transition ${post.myReactions?.includes("clap") ? "text-yellow-700 font-semibold" : "text-yellow-600"}`}
                             >
                               <PartyPopper size={18} />
-                              <span>
-                                {post.reactions?.clap || 0}
-                              </span>
+                              <span>{post.reactions?.clap || 0}</span>
                             </button>
-                            {showReactionPopup?.postId ===
-                              post.id &&
-                              showReactionPopup?.type ===
-                                "clap" && (
-                                <ReactionPopup
-                                  users={
-                                    post.reactionUsers?.clap ||
-                                    []
-                                  }
-                                  title="Clapped by"
-                                  onClose={() =>
-                                    setShowReactionPopup(null)
-                                  }
-                                />
-                              )}
+                            {showReactionPopup?.postId === post.id && showReactionPopup?.type === "clap" && (
+                              <ReactionPopup users={post.reactionUsers?.clap || []} title="Clapped by" onClose={() => setShowReactionPopup(null)} />
+                            )}
                           </div>
 
                           {/* STAR */}
                           <div className="relative">
                             <button
-                              onClick={() =>
-                                toggleReaction(post.id, "star")
-                              }
-                              onMouseEnter={() =>
-                                setShowReactionPopup({
-                                  postId: post.id,
-                                  type: "star",
-                                })
-                              }
-                              onMouseLeave={() =>
-                                setShowReactionPopup(null)
-                              }
-                              className={`flex items-center gap-2 px-2 py-1 rounded-full transition ${
-                                post.myReactions?.includes("star")
-                                  ? "bg-indigo-50 text-indigo-800"
-                                  : "text-indigo-600 hover:bg-indigo-50"
-                              }`}
+                              onClick={() => toggleReaction(post.id, "star")}
+                              onMouseEnter={() => setShowReactionPopup({ postId: post.id, type: "star" })}
+                              onMouseLeave={() => setShowReactionPopup(null)}
+                              className={`flex items-center gap-2 px-2 py-1 rounded hover:bg-indigo-100 transition ${post.myReactions?.includes("star") ? "text-indigo-800 font-semibold" : "text-indigo-600"}`}
                             >
                               <Sparkles size={18} />
-                              <span>
-                                {post.reactions?.star || 0}
-                              </span>
+                              <span>{post.reactions?.star || 0}</span>
                             </button>
-                            {showReactionPopup?.postId ===
-                              post.id &&
-                              showReactionPopup?.type ===
-                                "star" && (
-                                <ReactionPopup
-                                  users={
-                                    post.reactionUsers?.star ||
-                                    []
-                                  }
-                                  title="Starred by"
-                                  onClose={() =>
-                                    setShowReactionPopup(null)
-                                  }
-                                />
-                              )}
+                            {showReactionPopup?.postId === post.id && showReactionPopup?.type === "star" && (
+                              <ReactionPopup users={post.reactionUsers?.star || []} title="Starred by" onClose={() => setShowReactionPopup(null)} />
+                            )}
                           </div>
 
-                          {/* COMMENTS TOGGLE */}
                           <button
                             onClick={() => {
-                              const next =
-                                post.id === activePostId
-                                  ? null
-                                  : post.id;
+                              const next = post.id === activePostId ? null : post.id;
                               setActivePostId(next);
                               if (next) loadCommentsForPost(post.id);
                             }}
-                            className="flex items-center gap-2 px-2 py-1 rounded-full hover:bg-gray-100 ml-auto text-gray-500 transition"
+                            className="flex items-center gap-2 px-2 py-1 rounded hover:bg-gray-100 ml-auto text-gray-500 transition"
                           >
                             <MessageCircle size={18} />
-                            <span>
-                              {commentsCount}{" "}
-                              {commentsCount === 1
-                                ? "comment"
-                                : "comments"}
-                            </span>
+                            <span>{commentsCount} comments</span>
                           </button>
                         </div>
 
-                        {/* COMMENTS SECTION */}
                         {activePostId === post.id && (
-                          <div className="mt-3 border-t border-gray-100 pt-3 space-y-2">
-                            {!post.comments ||
-                            post.comments.length === 0 ? (
-                              <div className="text-xs text-gray-500">
-                                No comments yet — add one!
-                              </div>
+                          <div className="mt-3 border-t pt-3 space-y-2">
+                            {!post.comments || post.comments.length === 0 ? (
+                              <div className="text-xs text-gray-500">No comments yet — add one!</div>
                             ) : (
                               post.comments.map((c) => (
-                                <div
-                                  key={c.id}
-                                  className="flex gap-2 items-start"
-                                >
-                                  <Avatar
-                                    name={c.user?.name}
-                                    size={32}
-                                  />
+                                <div key={c.id} className="flex gap-2 items-start">
+                                  <Avatar name={c.user?.name} size={32} />
                                   <div className="bg-gray-50 rounded-xl px-3 py-2 w-full">
-                                    <div className="text-sm font-semibold text-gray-900">
-                                      {c.user?.name}
-                                    </div>
-                                    <div className="text-sm text-gray-700">
-                                      {highlightTags(c.content)}
-                                    </div>
-                                    <div className="text-xs text-gray-400 mt-1">
-                                      {dayjs(
-                                        c.created_at
-                                      ).fromNow()}
-                                    </div>
+                                    <div className="text-sm font-semibold">{c.user?.name}</div>
+                                    <div className="text-sm text-gray-700">{highlightTags(c.content)}</div>
+                                    <div className="text-xs text-gray-400 mt-1">{dayjs(c.created_at).fromNow()}</div>
                                   </div>
                                 </div>
                               ))
                             )}
 
-                            {/* COMMENT INPUT */}
                             <div className="flex gap-2 mt-2 items-start">
-                              <Avatar
-                                name={user?.name}
-                                size={34}
-                              />
+                              <Avatar name={user?.name} size={34} />
                               <div className="relative flex-1">
                                 <input
                                   value={commentText}
                                   onChange={handleCommentChange}
-                                  onKeyDown={(e) =>
-                                    e.key === "Enter" &&
-                                    handleAddComment(post.id)
-                                  }
+                                  onKeyDown={(e) => e.key === "Enter" && handleAddComment(post.id)}
                                   placeholder="Write a comment... (use @ to tag)"
-                                  className="w-full p-2 rounded-full border border-gray-300 bg-white focus:ring-1 focus:ring-blue-400 text-sm"
+                                  className="w-full p-2 rounded-full border border-gray-300 focus:ring-1 focus:ring-blue-400 text-sm"
                                 />
                                 {showSuggestions && (
-                                  <ul className="absolute z-10 bg-white border border-gray-100 rounded-xl shadow mt-1 w-full max-h-40 overflow-y-auto text-sm">
+                                  <ul className="absolute z-10 bg-white border rounded shadow mt-1 w-full max-h-40 overflow-y-auto">
                                     {filteredUsers.map((u) => (
-                                      <li
-                                        key={u.id}
-                                        onClick={() =>
-                                          handleTagSelect(u)
-                                        }
-                                        className="px-3 py-1.5 hover:bg-blue-50 cursor-pointer flex items-center justify-between"
-                                      >
-                                        <span>{u.name}</span>
-                                        <span className="text-xs text-gray-500">
-                                          {u.department}
-                                        </span>
+                                      <li key={u.id} onClick={() => handleTagSelect(u)} className="px-3 py-1 hover:bg-blue-100 cursor-pointer">
+                                        {u.name} <span className="text-xs text-gray-500">({u.department})</span>
                                       </li>
                                     ))}
                                   </ul>
@@ -1669,67 +1207,42 @@ export default function AdminDashboard({
                   </article>
                 );
               })}
-
-              {filteredShoutouts.length === 0 && !loading && (
-                <div className="text-xs text-gray-500 text-center py-6">
-                  No shoutouts match the current filters.
-                </div>
-              )}
             </div>
 
             {/* NEW SHOUTOUT MODAL */}
             {showNewModal && (
-              <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-                <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-md">
-                  <h3 className="text-lg font-semibold mb-4">
-                    Create a Shoutout
-                  </h3>
+              <div className="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50">
+                <div className="bg-white rounded-xl shadow-lg p-6 w-full max-w-md">
+                  <h3 className="text-lg font-semibold mb-4">Create a Shoutout</h3>
 
                   <textarea
-                    className="w-full p-2 border border-gray-200 rounded-xl mb-3 text-sm focus:ring-1 focus:ring-blue-400"
+                    className="w-full p-2 border rounded mb-3"
                     rows={4}
                     placeholder="Write something positive..."
                     value={newMessage}
-                    onChange={(e) =>
-                      setNewMessage(e.target.value)
-                    }
+                    onChange={(e) => setNewMessage(e.target.value)}
                   />
 
-                  <label className="text-sm font-medium">
-                    Select Recipients:
-                  </label>
+                  <label className="text-sm font-medium">Select Recipients:</label>
                   <select
                     multiple
                     value={newRecipients}
-                    onChange={(e) =>
-                      setNewRecipients(
-                        Array.from(
-                          e.target.selectedOptions,
-                          (opt) => opt.value
-                        )
-                      )
-                    }
-                    className="w-full mt-1 border border-gray-200 rounded-xl p-2 mb-4 text-sm focus:ring-1 focus:ring-blue-400"
+                    onChange={(e) => setNewRecipients(Array.from(e.target.selectedOptions, (opt) => opt.value))}
+                    className="w-full mt-1 border rounded p-2 mb-4"
                   >
                     {users.map((u) => (
                       <option key={u.id} value={u.id}>
-                        {u.name} ({u.department || "—"})
+                        {u.name} ({u.department})
                       </option>
                     ))}
                   </select>
 
                   <div className="flex justify-end gap-3">
-                    <button
-                      onClick={() => setShowNewModal(false)}
-                      className="px-4 py-2 bg-gray-100 rounded-full text-sm hover:bg-gray-200"
-                    >
+                    <button onClick={() => setShowNewModal(false)} className="px-4 py-2 bg-gray-200 rounded">
                       Cancel
                     </button>
 
-                    <button
-                      onClick={postNewShoutout}
-                      className="px-4 py-2 bg-gradient-to-r from-blue-600 to-teal-500 text-white rounded-full text-sm shadow-sm hover:shadow-md"
-                    >
+                    <button onClick={postNewShoutout} className="px-4 py-2 bg-blue-600 text-white rounded">
                       Post
                     </button>
                   </div>
@@ -1739,47 +1252,22 @@ export default function AdminDashboard({
           </section>
         )}
 
-        {/* ================== ANALYTICS SECTION ================== */}
+        {/* ---------- ANALYTICS SECTION (stats, leaderboards, moderation) ---------- */}
         {mainSection === "analytics" && (
           <section className="space-y-6">
-            {/* Quick stats */}
             <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <StatCard
-                title="Total Users"
-                value={totalUsers}
-                hint="Unique senders & recipients"
-              />
-              <StatCard
-                title="Total Shoutouts"
-                value={totalShoutouts}
-                hint="Recognition posts created"
-              />
-              <StatCard
-                title="Total Comments"
-                value={totalComments}
-                hint="Conversations on posts"
-              />
-              <StatCard
-                title="Total Reactions"
-                value={totalReactions}
-                hint="Likes, claps & stars"
-              />
+              <StatCard title="Total Users" value={totalUsers} />
+              <StatCard title="Total Shout-outs" value={totalShoutouts} />
+              <StatCard title="Total Comments" value={totalComments} />
+              <StatCard title="Total Reactions" value={totalReactions} />
             </section>
 
-            {/* Leaderboards */}
             <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <Leaderboard
-                title="Top Contributors"
-                data={topContributors}
-              />
-              <Leaderboard
-                title="Most Tagged Employees"
-                data={mostTagged}
-              />
+              <Leaderboard title="Top Contributors" data={topContributors} />
+              <Leaderboard title="Most Tagged Employees" data={mostTagged} />
             </section>
 
-            {/* Analytics tabs */}
-            <div className="flex gap-3 border-b border-gray-200 pb-2 mt-6">
+            <div className="flex gap-3 border-b pb-2 mt-6">
               {[
                 { id: "reports", label: "Reports" },
                 { id: "users", label: "Users" },
@@ -1789,51 +1277,23 @@ export default function AdminDashboard({
                 <button
                   key={tab.id}
                   onClick={() => setAnalyticsTab(tab.id)}
-                  className={`text-sm pb-2 px-3 border-b-2 transition ${
-                    analyticsTab === tab.id
-                      ? "border-blue-600 text-blue-600 font-semibold"
-                      : "border-transparent text-gray-600 hover:text-gray-800"
-                  }`}
+                  className={`text-sm pb-2 px-3 ${analyticsTab === tab.id ? "border-b-2 border-blue-600 text-blue-600 font-semibold" : "text-gray-600"}`}
                 >
                   {tab.label}
                 </button>
               ))}
             </div>
 
-            <section className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 space-y-3">
+            <section className="bg-white rounded-xl shadow p-4">
               {analyticsTab === "reports" && (
-                <ModerationTable
-                  reports={reports}
-                  loading={moderationLoading}
-                  onResolve={handleResolveReport}
-                  onDeleteShoutout={handleDeleteShoutout}
-                />
+                <ModerationTable reports={reports} loading={moderationLoading} onResolve={handleResolveReport} onDeleteShoutout={handleDeleteShoutout} />
               )}
 
-              {analyticsTab === "users" && (
-                <UsersTable
-                  users={users}
-                  onRole={handleRoleChange}
-                  onToggle={handleToggleActive}
-                  onDelete={handleDeleteUser}
-                />
-              )}
+              {analyticsTab === "users" && <UsersTable users={users} onRole={handleRoleChange} onToggle={handleToggleActive} onDelete={handleDeleteUser} />}
 
-              {analyticsTab === "comments" && (
-                <CommentsTable
-                  comments={comments}
-                  onDelete={handleDeleteComment}
-                  flaggedMode={false}
-                />
-              )}
+              {analyticsTab === "comments" && <CommentsTable comments={comments} onDelete={handleDeleteComment} flaggedMode={false} />}
 
-              {analyticsTab === "flagged" && (
-                <CommentsTable
-                  comments={flaggedComments}
-                  onDelete={handleDeleteComment}
-                  flaggedMode={true}
-                />
-              )}
+              {analyticsTab === "flagged" && <CommentsTable comments={flaggedComments} onDelete={handleDeleteComment} flaggedMode={true} />}
             </section>
           </section>
         )}
